@@ -24,7 +24,7 @@ graph TD
     subgraph Core_Engine [コア解析エンジン]
         Cam[MediaDevices API / Live Camera]
         Preprocess[Canvas 画像前処理パイプライン]
-        OCR[Tesseract.js v5 - 単一券面OCR]
+        OCR[Tesseract.js v7 - 単一券面OCR]
         QR[jsQR - リアルタイム検知]
         MultiOCR_Gemini[Gemini 3.5 Flash-Lite - 複数一括OCR]
         MultiOCR_Tess[Tesseract.js SPARSE_TEXT - 複数フォールバック]
@@ -138,7 +138,7 @@ graph TD
 
     subgraph Gemini_Route [Gemini 3.5 Flash-Lite パイプライン (推奨・超高速)]
         CheckAPIKey -->|APIキーあり| PromptGen[作品サフィックス注入 & JSONスキーマ指示]
-        PromptGen --> GeminiCall[POST /v1beta/models/gemini-3.5-flash-lite:generateContent]
+        PromptGen --> GeminiCall[POST /v1beta/interactions / gemini-3.5-flash-lite]
         GeminiCall --> JSONParser[JSON配列抽出 & 文字列正規化]
         JSONParser --> SuffixFix[末尾2文字類似判定 & isSuffixNearMatch補正]
     end

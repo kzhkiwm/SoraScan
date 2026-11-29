@@ -11,7 +11,7 @@
 ```mermaid
 graph LR
     HTML[index.html] -->|type=module| APP[js/app.js<br/>SoraScanApp]
-    HTML -->|CDN global| TESS[Tesseract.js v5]
+    HTML -->|CDN global| TESS[Tesseract.js v7]
     HTML -->|CDN global| JSQR[jsQR 1.4.0]
     HTML -->|CDN global| QRC[QRCode 1.5.3]
 

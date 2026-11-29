@@ -13,9 +13,9 @@
 - **構成**: Vanilla HTML5 + CSS3 + Native ES Modules（`<script type="module" src="./js/app.js">`）
 - **ビルドステップなし**: バンドラ（Vite / Webpack 等）やトランスパイラは使用しません。静的ファイルとしてそのまま配信されます。
 - **ランタイム外部ライブラリ（CDN 経由でグローバル読み込み）**:
-  - `Tesseract.js v5` (`window.Tesseract`) — 端末内 OCR
+  - `Tesseract.js v7` (`window.Tesseract`) — 端末内 OCR
   - `jsQR 1.4.0` (`window.jsQR`) — リアルタイム QR 検知
-  - `QRCode 1.5.3` (`window.QRCode`) — 模擬チケット用 QR 生成
+  - `QRCode 1.5.1` (`window.QRCode`) — 模擬チケット用 QR 生成
   - ※ ローカルの `package.json` / `node_modules` は `.gitignore` 対象の検証用ツールであり、ブラウザ上のアプリ本体には使用しません。
 
 ---
