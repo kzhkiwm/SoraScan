@@ -761,6 +761,105 @@ input:checked + .slider:before {
   border-color: rgba(16, 185, 129, 0.4);
 }
 
+.btn-card-edit {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--sky-blue-text);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-card-edit:hover {
+  background: var(--sky-blue-soft);
+  border-color: var(--sky-blue-vivid);
+  color: var(--sky-blue-deep);
+}
+
+/* Multi-Select Batch Action Bar */
+.batch-btn.is-active {
+  background: var(--sky-blue-soft);
+  border-color: var(--sky-blue-vivid);
+  color: var(--sky-blue-deep);
+}
+
+.selection-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--sky-blue-vivid);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 12px rgba(11, 110, 186, 0.1);
+}
+
+.selection-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--sky-blue-deep);
+}
+
+.selection-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sel-action-btn {
+  background: var(--sky-blue-pale);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.sel-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.sel-action-btn.sel-btn-used:not(:disabled) {
+  background: #ECFDF5;
+  border-color: #6EE7B7;
+  color: #047857;
+}
+.sel-action-btn.sel-btn-unused:not(:disabled) {
+  background: var(--sky-blue-soft);
+  border-color: #7DD3FC;
+  color: var(--sky-blue-text);
+}
+.sel-action-btn.sel-btn-delete:not(:disabled) {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #DC2626;
+}
+
+.serial-select-checkbox {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sky-blue-vivid);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.serial-card.is-selected {
+  border-color: var(--sky-blue-vivid);
+  background: #F0F9FF;
+  box-shadow: 0 0 0 2px rgba(30, 167, 225, 0.18);
+}
+
 .btn-card-delete {
   background: transparent;
   border: none;

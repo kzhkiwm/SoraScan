@@ -276,6 +276,14 @@
           CSV保存
         </button>
 
+        <button id="btnToggleSelectMode" class="batch-btn" title="複数シリアルを選択して一括操作">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 11 12 14 22 4"></polyline>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          複数選択
+        </button>
+
         <!-- Official Lottery Site Link (Dynamic according to active campaign) -->
         <a id="btnOpenLotterySite" href="https://ticket.fortunemeets.app/hinatazaka46/18th#/registration" target="_blank" rel="noopener noreferrer" class="batch-btn fortune-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -308,6 +316,20 @@
           <button class="pill-btn active" data-filter="all">すべて</button>
           <button class="pill-btn" data-filter="unused">未応募</button>
           <button class="pill-btn" data-filter="used">応募済</button>
+        </div>
+      </div>
+
+      <!-- Multi-Select Batch Action Bar -->
+      <div id="selectionActionBar" class="selection-action-bar" style="display:none;">
+        <div class="selection-bar-info">
+          <strong id="selectionCountLabel">0件選択中</strong>
+          <button type="button" id="btnSelectAllVisible" class="mini-text-btn">表示中を全選択</button>
+        </div>
+        <div class="selection-bar-actions">
+          <button type="button" id="btnBatchMarkUsed" class="sel-action-btn sel-btn-used" disabled>✓ 応募済</button>
+          <button type="button" id="btnBatchMarkUnused" class="sel-action-btn sel-btn-unused" disabled>↺ 未応募</button>
+          <button type="button" id="btnBatchDeleteSelected" class="sel-action-btn sel-btn-delete" disabled>🗑 削除</button>
+          <button type="button" id="btnExitSelectMode" class="sel-action-btn">終了</button>
         </div>
       </div>
 
@@ -389,11 +411,11 @@
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sky-blue)" stroke-width="2.5">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sky-blue-vivid)" stroke-width="2.5">
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
             <polyline points="22 4 12 14.01 9 11.01"></polyline>
           </svg>
-          シリアルナンバーの確認・登録
+          <span id="modalConfirmTitleText">シリアルナンバーの確認・登録</span>
         </div>
         <button class="icon-btn" id="btnCloseConfirmModal" aria-label="閉じる">✕</button>
       </div>
@@ -527,7 +549,11 @@
               APIキー無料取得 ↗
             </a>
           </div>
-          <input type="password" id="inputGeminiApiKey" class="form-input" autocomplete="off" placeholder="AIzaSy... (設定するとAI認識が最優先されます)">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="password" id="inputGeminiApiKey" class="form-input" style="flex:1;" autocomplete="off" placeholder="AIzaSy... (設定するとAI認識が最優先されます)">
+            <button type="button" id="btnTestGeminiApiKey" class="btn-secondary" style="padding:10px 12px; font-size:0.78rem; white-space:nowrap;">接続テスト</button>
+          </div>
+          <div id="geminiTestResult" style="display:none; font-size:0.74rem; font-weight:600; margin-top:4px;"></div>
           <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
             ※設定すると、Googleの最新マルチモーダルAIが影・斜め・0/Oの誤読なく100%ピンポイントでシリアルを抽出します（空欄時は端末内OCRが動作）。
           </div>

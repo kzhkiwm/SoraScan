@@ -260,7 +260,7 @@ export class ScannerEngine {
    * @param {Object|null} [params.responseSchema=null]
    * @returns {Promise<string>}
    */
-  async _callGeminiInteraction({ apiKey, prompt, base64Data, mimeType = 'image/jpeg', responseSchema = null }) {
+  async _callGeminiInteraction({ apiKey, prompt, base64Data, mimeType = 'image/jpeg', responseSchema = null, timeoutMs = 25000 }) {
     const payload = {
       model: GEMINI_MODEL,
       input: [
@@ -281,22 +281,84 @@ export class ScannerEngine {
       };
     }
 
-    const response = await fetch(GEMINI_INTERACTIONS_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify(payload)
-    });
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), timeoutMs);
 
-    if (!response.ok) {
-      const errJson = await response.json().catch(() => ({}));
-      throw new Error(errJson.error?.message || `Gemini API エラー: HTTP ${response.status}`);
+    try {
+      const response = await fetch(GEMINI_INTERACTIONS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || `Gemini API エラー: HTTP ${response.status}`);
+      }
+
+      const resJson = await response.json();
+      return this._extractInteractionText(resJson);
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error(`Gemini API の応答がタイムアウトしました（${Math.round(timeoutMs / 1000)}秒）`);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timerId);
+    }
+  }
+
+  /**
+   * Gemini APIキーの接続テスト（軽量テキスト呼び出し）
+   * @param {string} apiKey
+   * @returns {Promise<{ok: boolean, model: string, message: string}>}
+   */
+  async testGeminiApiKey(apiKey) {
+    if (!apiKey || !apiKey.trim()) {
+      return { ok: false, model: GEMINI_MODEL, message: 'APIキーが入力されていません' };
     }
 
-    const resJson = await response.json();
-    return this._extractInteractionText(resJson);
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(GEMINI_INTERACTIONS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey.trim()
+        },
+        body: JSON.stringify({
+          model: GEMINI_MODEL,
+          input: 'Reply with OK.'
+        }),
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        return {
+          ok: false,
+          model: GEMINI_MODEL,
+          message: errJson.error?.message || `HTTP ${response.status} エラー`
+        };
+      }
+      return {
+        ok: true,
+        model: GEMINI_MODEL,
+        message: `接続成功（${GEMINI_MODEL}）`
+      };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return { ok: false, model: GEMINI_MODEL, message: '接続がタイムアウトしました（15秒）' };
+      }
+      return { ok: false, model: GEMINI_MODEL, message: err?.message || '通信エラーが発生しました' };
+    } finally {
+      clearTimeout(timerId);
+    }
   }
 
   /**
