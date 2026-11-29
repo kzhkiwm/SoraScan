@@ -218,6 +218,7 @@ class SoraScanApp {
     this.geminiTestResult = document.getElementById('geminiTestResult');
 
     // 複数枚一括スキャン・ファースト UI 要素
+    this.viewfinderWrapper = document.getElementById('viewfinderWrapper');
     this.btnScanModeBatch = document.getElementById('btnScanModeBatch');
     this.btnScanModeSingle = document.getElementById('btnScanModeSingle');
     this.batchGridOverlay = document.getElementById('batchGridOverlay');
@@ -2357,6 +2358,10 @@ class SoraScanApp {
     if (this.btnScanModeSingle) {
       this.btnScanModeSingle.classList.toggle('active', !isBatch);
       this.btnScanModeSingle.setAttribute('aria-selected', String(!isBatch));
+    }
+    if (this.viewfinderWrapper) {
+      this.viewfinderWrapper.classList.toggle('mode-batch', isBatch);
+      this.viewfinderWrapper.classList.toggle('mode-single', !isBatch);
     }
     if (this.batchGridOverlay) {
       this.batchGridOverlay.style.display = isBatch ? 'flex' : 'none';

@@ -11,8 +11,8 @@ export class ScannerEngine {
     this.videoElement = options.videoElement;
     this.canvasElement = options.canvasElement || (typeof document !== 'undefined' ? document.createElement('canvas') : null);
     this.cropOverlayElement = options.cropOverlayElement; // ガイド枠エレメント
-    this.onQRDetected = options.onQRDetected || (() => {});
-    this.onStatusChange = options.onStatusChange || (() => {});
+    this.onQRDetected = options.onQRDetected || (() => { });
+    this.onStatusChange = options.onStatusChange || (() => { });
 
     this.stream = null;
     this.isScanningQR = false;
@@ -31,12 +31,13 @@ export class ScannerEngine {
   async startCamera(preferredDeviceId = null) {
     this.stopCamera();
 
+    const isPortrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
     const constraints = {
       audio: false,
       video: {
         facingMode: { ideal: 'environment' },
-        width: { ideal: 1920 },
-        height: { ideal: 1080 }
+        width: { ideal: isPortrait ? 1080 : 1920 },
+        height: { ideal: isPortrait ? 1920 : 1080 }
       }
     };
 
@@ -219,7 +220,7 @@ export class ScannerEngine {
     this.isTesseractLoading = true;
     try {
       this.onStatusChange({ status: 'ocr_loading', message: 'OCRエンジンを準備中...' });
-      
+
       const worker = await Tesseract.createWorker('eng', 1, {
         logger: m => {
           if (progressCallback && m.status === 'recognizing text') {
@@ -846,9 +847,15 @@ ${suffixHint}
     allCandidates.forEach(cand => {
       let clean = cand.trim();
       if (clean.length === 14 && /^[A-Z0-9]{14}$/.test(clean)) {
-        if (expectedSuffix && clean.substring(12, 14) !== expectedSuffix) {
-          if (this.isSuffixNearMatch(clean.substring(12, 14), expectedSuffix)) {
-            clean = clean.substring(0, 12) + expectedSuffix;
+        if (expectedSuffix && expectedSuffix.length === 2) {
+          const tail = clean.substring(12, 14);
+          if (tail !== expectedSuffix) {
+            if (this.isSuffixNearMatch(tail, expectedSuffix)) {
+              clean = clean.substring(0, 12) + expectedSuffix;
+            } else {
+              // 対象作品の末尾2文字と不一致なノイズ文字列は除外
+              return;
+            }
           }
         }
         if (!seen.has(clean)) {
@@ -978,7 +985,7 @@ ${suffixHint}
 
     // ガイド枠のクロップ計算 (object-fit: cover を正確に補正)
     let sx = 0, sy = 0, sWidth = naturalW, sHeight = naturalH;
-    
+
     if (cropToGuide && this.cropOverlayElement && this.videoElement) {
       const vRect = this.videoElement.getBoundingClientRect();
       const oRect = this.cropOverlayElement.getBoundingClientRect();
@@ -1442,7 +1449,7 @@ ${suffixHint}
     if ('vibrate' in navigator) {
       try {
         navigator.vibrate([40, 50, 40]);
-      } catch (e) {}
+      } catch (e) { }
     }
 
     // Web Audio チャイム音（明るい上昇音）
