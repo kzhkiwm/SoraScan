@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#070D18">
+  <meta name="theme-color" content="#7CC7E8">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="日向坂46のCD封入スペシャル抽選応募シリアルナンバーを撮影・OCR抽出して管理・登録するWebアプリ">
@@ -24,12 +25,12 @@
   <link rel="stylesheet" href="./css/style.css">
 
   <!-- External Libraries (CDN) -->
-  <!-- Tesseract.js v5 for OCR -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Tesseract.js v7 for OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js"></script>
   <!-- jsQR for real-time QR code reading -->
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js for sample ticket generation -->
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -149,7 +150,7 @@
               <div class="toggle-desc">読み取り後、確認なしで次々と自動ストック</div>
             </div>
             <label class="switch">
-              <input type="checkbox" id="checkContinuous">
+              <input type="checkbox" id="checkContinuous" aria-label="連続スキャン（まとめ打ち）">
               <span class="slider"></span>
             </label>
           </div>
@@ -172,7 +173,7 @@
                 <polyline points="21 15 16 10 5 21"/>
               </svg>
               アルバム写真から選択
-              <input type="file" id="fileImageUpload" accept="image/*" capture="environment" style="display:none;">
+              <input type="file" id="fileImageUpload" accept="image/*" style="display:none;">
             </label>
 
             <!-- Manual Serial Input button -->
@@ -185,7 +186,7 @@
             </button>
 
             <!-- Batch OCR Shortcut for Multiple Tickets -->
-            <button type="button" id="btnScannerGoBatchCamera" class="btn-secondary scanner-batch-shortcut" style="grid-column: 1 / -1; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); color: #6EE7B7;">
+            <button type="button" id="btnScannerGoBatchCamera" class="btn-secondary scanner-batch-shortcut" style="grid-column: 1 / -1; border-color: #6EE7B7; background: #ECFDF5; color: #047857;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                 <circle cx="12" cy="13" r="4"></circle>
@@ -201,8 +202,8 @@
           </div>
 
           <!-- HTTP Camera Restriction Helper Banner (Visible on mobile HTTP) -->
-          <div id="httpsWarningBanner" style="display:none; background: rgba(245, 158, 11, 0.15); border: 1px solid #F59E0B; border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.8rem; line-height: 1.5;">
-            <div style="display: flex; align-items: flex-start; gap: 8px; color: #FDE68A; font-weight: 700; margin-bottom: 4px;">
+          <div id="httpsWarningBanner" style="display:none; background: #FFFBEB; border: 1px solid #F59E0B; border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.8rem; line-height: 1.5;">
+            <div style="display: flex; align-items: flex-start; gap: 8px; color: #B45309; font-weight: 700; margin-bottom: 4px;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
                 <line x1="12" y1="9" x2="12" y2="13"></line>
@@ -210,7 +211,7 @@
               </svg>
               <span>Androidでカメラが起動しない場合</span>
             </div>
-            <div style="color: #FEF3C7; font-size: 0.76rem;">
+            <div style="color: #78350F; font-size: 0.76rem;">
               非HTTPS環境（http://）ではブラウザのセキュリティ制限によりカメラがブロックされます。<br>
               <strong>①</strong> 上記の「<strong>アルバム写真から選択</strong>」を押すと標準カメラが直接起動します。<br>
               <strong>②</strong> または Chromeで <code>chrome://flags</code> を開き <code>Insecure origins treated as secure</code> にこのIPを登録するとカメラが許可されます。
@@ -275,6 +276,14 @@
           CSV保存
         </button>
 
+        <button id="btnToggleSelectMode" class="batch-btn" title="複数シリアルを選択して一括操作">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 11 12 14 22 4"></polyline>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          複数選択
+        </button>
+
         <!-- Official Lottery Site Link (Dynamic according to active campaign) -->
         <a id="btnOpenLotterySite" href="https://ticket.fortunemeets.app/hinatazaka46/18th#/registration" target="_blank" rel="noopener noreferrer" class="batch-btn fortune-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -300,13 +309,27 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="search" id="searchInput" class="search-input" placeholder="シリアル番号やメモを検索...">
+          <input type="search" id="searchInput" class="search-input" aria-label="シリアル番号やメモを検索" placeholder="シリアル番号やメモを検索...">
         </div>
 
         <div class="filter-pills">
           <button class="pill-btn active" data-filter="all">すべて</button>
           <button class="pill-btn" data-filter="unused">未応募</button>
           <button class="pill-btn" data-filter="used">応募済</button>
+        </div>
+      </div>
+
+      <!-- Multi-Select Batch Action Bar -->
+      <div id="selectionActionBar" class="selection-action-bar" style="display:none;">
+        <div class="selection-bar-info">
+          <strong id="selectionCountLabel">0件選択中</strong>
+          <button type="button" id="btnSelectAllVisible" class="mini-text-btn">表示中を全選択</button>
+        </div>
+        <div class="selection-bar-actions">
+          <button type="button" id="btnBatchMarkUsed" class="sel-action-btn sel-btn-used" disabled>✓ 応募済</button>
+          <button type="button" id="btnBatchMarkUnused" class="sel-action-btn sel-btn-unused" disabled>↺ 未応募</button>
+          <button type="button" id="btnBatchDeleteSelected" class="sel-action-btn sel-btn-delete" disabled>🗑 削除</button>
+          <button type="button" id="btnExitSelectMode" class="sel-action-btn">終了</button>
         </div>
       </div>
 
@@ -388,11 +411,11 @@
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sky-blue)" stroke-width="2.5">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sky-blue-vivid)" stroke-width="2.5">
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
             <polyline points="22 4 12 14.01 9 11.01"></polyline>
           </svg>
-          シリアルナンバーの確認・登録
+          <span id="modalConfirmTitleText">シリアルナンバーの確認・登録</span>
         </div>
         <button class="icon-btn" id="btnCloseConfirmModal" aria-label="閉じる">✕</button>
       </div>
@@ -411,7 +434,7 @@
 
         <!-- Serial Display / Direct Editable Input -->
         <div class="serial-result-display">
-          <input type="text" id="modalSerialInput" class="serial-result-input" spellcheck="false" autocomplete="off" placeholder="英数14文字（ハイフンなし）" maxlength="18">
+          <input type="text" id="modalSerialInput" class="serial-result-input" aria-label="シリアルナンバー" spellcheck="false" autocomplete="off" placeholder="英数14文字（ハイフンなし）" maxlength="18">
           <div id="modalCharCounter" style="margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: var(--sky-blue);">
             文字数: 0 / 14文字
           </div>
@@ -446,7 +469,7 @@
         <div class="form-group">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <label class="form-label" for="modalCampaignSelect">対象作品（シングル・アルバム）</label>
-            <button type="button" id="btnModalAddCampaign" style="background:none; border:none; color:var(--sky-blue); font-size:0.75rem; font-weight:700; cursor:pointer;">
+            <button type="button" id="btnModalAddCampaign" style="background:none; border:none; color:var(--sky-blue-deep); font-size:0.75rem; font-weight:700; cursor:pointer;">
               ＋作品を追加
             </button>
           </div>
@@ -498,7 +521,7 @@
             <div class="toggle-desc">スキャン成功時にチャイム音を再生</div>
           </div>
           <label class="switch">
-            <input type="checkbox" id="checkSoundEnabled" checked>
+            <input type="checkbox" id="checkSoundEnabled" aria-label="読み取り成功音" checked>
             <span class="slider"></span>
           </label>
         </div>
@@ -509,7 +532,7 @@
             <div class="toggle-desc">読み取り時にスマホを振動（Android等）</div>
           </div>
           <label class="switch">
-            <input type="checkbox" id="checkVibrationEnabled" checked>
+            <input type="checkbox" id="checkVibrationEnabled" aria-label="触感バイブレーション" checked>
             <span class="slider"></span>
           </label>
         </div>
@@ -517,20 +540,24 @@
         <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0;">
 
         <!-- Gemini AI Ultra-precision Mode -->
-        <div class="form-group">
+        <form class="form-group" onsubmit="return false;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="form-label" for="inputGeminiApiKey" style="color:var(--sky-blue-light); font-weight:700;">
+            <label class="form-label" for="inputGeminiApiKey" style="color:var(--sky-blue-deep); font-weight:700;">
               ✨ Gemini AI 超高精度認識（推奨）
             </label>
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="font-size:0.72rem; color:var(--sky-blue); text-decoration:none;">
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="font-size:0.72rem; color:var(--sky-blue-text); font-weight:600; text-decoration:none;">
               APIキー無料取得 ↗
             </a>
           </div>
-          <input type="password" id="inputGeminiApiKey" class="form-input" placeholder="AIzaSy... (設定するとAI認識が最優先されます)">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="password" id="inputGeminiApiKey" class="form-input" style="flex:1;" autocomplete="off" placeholder="AIzaSy... (設定するとAI認識が最優先されます)">
+            <button type="button" id="btnTestGeminiApiKey" class="btn-secondary" style="padding:10px 12px; font-size:0.78rem; white-space:nowrap;">接続テスト</button>
+          </div>
+          <div id="geminiTestResult" style="display:none; font-size:0.74rem; font-weight:600; margin-top:4px;"></div>
           <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
             ※設定すると、Googleの最新マルチモーダルAIが影・斜め・0/Oの誤読なく100%ピンポイントでシリアルを抽出します（空欄時は端末内OCRが動作）。
           </div>
-        </div>
+        </form>
 
         <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0;">
 
@@ -559,8 +586,8 @@
         <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 8px 0 4px;">
 
         <!-- Privacy, Security & Disclaimer -->
-        <div class="form-group" style="margin-top: 12px; padding: 12px 14px; background: rgba(124, 199, 232, 0.05); border: 1px solid rgba(124, 199, 232, 0.2); border-radius: var(--radius-md);">
-          <div style="font-size: 0.82rem; font-weight: 700; color: var(--sky-blue); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+        <div class="form-group" style="margin-top: 12px; padding: 12px 14px; background: var(--sky-blue-pale); border: 1px solid var(--sky-blue-light); border-radius: var(--radius-md);">
+          <div style="font-size: 0.82rem; font-weight: 700; color: var(--sky-blue-deep); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             </svg>
@@ -570,7 +597,7 @@
             • <b>完全ローカル処理</b>: 撮影した写真や抽出されたシリアル番号は、外部サーバーに一切送信されず、お使いの端末（ブラウザのLocalStorage）内にのみ安全に保存されます。<br>
             • <b>APIキーの保護</b>: Gemini APIキーを設定した場合も端末内のみに保存され、Google AIエンドポイントへの直接通信のみに使用されます。
           </div>
-          <div style="font-size: 0.7rem; color: var(--text-muted); line-height: 1.45; margin-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.1); padding-top: 8px;">
+          <div style="font-size: 0.7rem; color: var(--text-muted); line-height: 1.45; margin-top: 8px; border-top: 1px dashed var(--glass-border); padding-top: 8px;">
             ⚠️ <b>免責事項</b>: 本アプリケーションはファンが個人的に制作した非公式のユーティリティツールです。Seed & Flower合同会社、株式会社ソニー・ミュージックレーベルズ、その他関連企業とは一切関係ありません。
           </div>
         </div>
@@ -660,7 +687,7 @@
               <label class="form-label" for="inputCampaignSuffix">
                 シリアル末尾2文字（文字認識ヒント）
               </label>
-              <span style="font-size:0.72rem; color:var(--sky-blue); font-weight:700;">アルバム共通</span>
+              <span style="font-size:0.72rem; color:var(--sky-blue-text); font-weight:700;">アルバム共通</span>
             </div>
             <input type="text" id="inputCampaignSuffix" class="form-input" placeholder="例: TN" maxlength="2" style="text-transform:uppercase; font-family:monospace; font-weight:700; letter-spacing:1px; width:120px;">
             <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
@@ -692,7 +719,7 @@
               <div class="toggle-desc">新規スキャン時の保存先として選択します</div>
             </div>
             <label class="switch">
-              <input type="checkbox" id="checkCampaignSetActive" checked>
+              <input type="checkbox" id="checkCampaignSetActive" aria-label="現在スキャンする対象作品にする" checked>
               <span class="slider"></span>
             </label>
           </div>
@@ -762,7 +789,7 @@
         <!-- Panel 1: Bookmarklet -->
         <div class="auto-tab-panel active" id="panelBookmarklet">
           <div class="feature-intro-card">
-            <div style="font-weight:700; color:var(--sky-blue); font-size:0.85rem; margin-bottom:4px;">
+            <div style="font-weight:700; color:var(--sky-blue-deep); font-size:0.85rem; margin-bottom:4px;">
               ✨ forTUNE meets公式仕様対応！最大10件まとめ打ち＆全自動登録
             </div>
             <div style="font-size:0.76rem; color:var(--text-secondary); line-height:1.5;">
@@ -804,12 +831,12 @@
               <span class="guide-chevron">▼</span>
             </summary>
             <div class="guide-content">
-              <div class="guide-step-title" style="color:var(--sky-blue); font-weight:700;">🤖 Android (Chrome) での動かし方:</div>
+              <div class="guide-step-title" style="color:var(--sky-blue-deep); font-weight:700;">🤖 Android (Chrome) での動かし方:</div>
               <p style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:6px;">
                 Android Chromeでは「<b>⚡ 【超軽量】一括10件入力コード</b>」をご使用ください。
               </p>
-              <div style="background:rgba(255,255,255,0.05); padding:8px 10px; border-radius:6px; margin-bottom:8px; border-left:3px solid var(--sky-blue);">
-                <div style="font-weight:700; font-size:0.78rem; margin-bottom:3px;">方法A: ブックマーク登録（一番確実）</div>
+              <div style="background:#F0F9FF; padding:8px 10px; border-radius:6px; margin-bottom:8px; border-left:3px solid var(--sky-blue-vivid);">
+                <div style="font-weight:700; font-size:0.78rem; margin-bottom:3px; color:var(--text-main);">方法A: ブックマーク登録（一番確実）</div>
                 <ol class="guide-ol" style="font-size:0.75rem; padding-left:18px;">
                   <li>「<b>⚡ 【超軽量】コードをコピー</b>」を押す</li>
                   <li>Chromeメニュー（︙）→「★ ブックマーク」でこのページを一旦保存</li>
@@ -818,10 +845,10 @@
                 </ol>
               </div>
 
-              <div style="background:rgba(255,255,255,0.05); padding:8px 10px; border-radius:6px; margin-bottom:8px; border-left:3px solid #eab308;">
-                <div style="font-weight:700; font-size:0.78rem; margin-bottom:3px; color:#facc15;">方法B: アドレスバーに直接貼る場合の重要注意点</div>
-                <div style="font-size:0.74rem; color:var(--text-secondary); line-height:1.4;">
-                  Chromeのセキュリティ仕様により、アドレスバーに貼り付けると先頭の「<code style="color:#facc15;">javascript:</code>」が自動で消去されます。<br>
+              <div style="background:#FFFBEB; padding:8px 10px; border-radius:6px; margin-bottom:8px; border-left:3px solid #F59E0B;">
+                <div style="font-weight:700; font-size:0.78rem; margin-bottom:3px; color:#B45309;">方法B: アドレスバーに直接貼る場合の重要注意点</div>
+                <div style="font-size:0.74rem; color:#78350F; line-height:1.4;">
+                  Chromeのセキュリティ仕様により、アドレスバーに貼り付けると先頭の「<code style="color:#B45309; font-weight:700;">javascript:</code>」が自動で消去されます。<br>
                   貼り付けた後、<b>カーソルを先頭に戻して手動で「javascript:」と打ち直してからEnter</b>を押してください。
                 </div>
               </div>
@@ -840,10 +867,10 @@
           <!-- Sync applied results back -->
           <div class="sync-results-box" style="margin-top:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <span style="font-size:0.78rem; font-weight:700; color:var(--sky-blue);">完了シリアルの応募済反映</span>
+              <span style="font-size:0.78rem; font-weight:700; color:var(--sky-blue-deep);">完了シリアルの応募済反映</span>
               <button type="button" id="btnSyncFromClipboard" class="mini-text-btn">📋 クリップボードから貼付</button>
             </div>
-            <textarea id="textAppliedSerialsSync" class="form-textarea" rows="2" placeholder="超軽量版コードコピー時に対象10件が自動追加されます（手動貼付も可能）" style="font-size:0.75rem; font-family:monospace;"></textarea>
+            <textarea id="textAppliedSerialsSync" class="form-textarea" rows="2" aria-label="完了シリアルの応募済反映" placeholder="超軽量版コードコピー時に対象10件が自動追加されます（手動貼付も可能）" style="font-size:0.75rem; font-family:monospace;"></textarea>
             <button id="btnApplySyncSerials" class="btn-secondary" style="width:100%; margin-top:6px; font-size:0.82rem; padding:9px; font-weight:700;">
               ✓ 対象シリアルを「応募済」に更新
             </button>
@@ -853,7 +880,7 @@
         <!-- Panel 2: Sequencer -->
         <div class="auto-tab-panel" id="panelSequencer" style="display:none;">
           <div class="feature-intro-card">
-            <div style="font-weight:700; color:var(--sky-blue); font-size:0.85rem; margin-bottom:4px;">
+            <div style="font-weight:700; color:var(--sky-blue-deep); font-size:0.85rem; margin-bottom:4px;">
               スクリプト不要！タブを行き来するだけのゼロ設定モード
             </div>
             <div style="font-size:0.76rem; color:var(--text-secondary); line-height:1.5;">
@@ -865,7 +892,7 @@
           <div class="sequencer-card" id="sequencerStatusCard" style="margin-top:12px;">
             <div class="seq-status-header">
               <span class="status-dot pulsing" id="seqPulseDot"></span>
-              <span id="seqStatusLabel" style="font-weight:700; font-size:0.85rem; color:var(--sky-blue);">シーケンサー待機中</span>
+              <span id="seqStatusLabel" style="font-weight:700; font-size:0.85rem; color:var(--sky-blue-deep);">シーケンサー待機中</span>
             </div>
             <div class="seq-current-code" id="seqCurrentCodeDisplay">
               未開始
@@ -887,7 +914,7 @@
               シーケンサーを開始（1件目コピー & サイト起動）
             </button>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" id="seqActiveControls" style="display:none;">
+            <div id="seqActiveControls" style="display:none; grid-template-columns:1fr 1fr; gap:8px;">
               <button id="btnSeqSkipCurrent" class="btn-secondary" style="font-size:0.82rem; padding:8px;">
                 今のシリアルをスキップ ↷
               </button>
@@ -926,16 +953,16 @@
         <!-- Gemini API Key Guide/Quick Input Banner (shown if not configured) -->
         <div id="bannerBatchGeminiKey" class="gemini-key-banner" style="display:none; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div style="font-size:0.76rem; color:#FEF3C7; line-height:1.4;">
+            <div style="font-size:0.76rem; color:#78350F; line-height:1.4;">
               ✨ <strong>Gemini APIキー</strong>を設定すると、並べた10〜20枚の写真から高精度に全件一括検出できます。<br>
-              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color:#38BDF8; text-decoration:underline;">Google AI Studioで無料キー取得</a>
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color:#0369A1; font-weight:600; text-decoration:underline;">Google AI Studioで無料キー取得</a>
             </div>
-            <button type="button" id="btnDismissGeminiBanner" style="background:none; border:none; color:#AAA; font-size:0.8rem; cursor:pointer;">✕</button>
+            <button type="button" id="btnDismissGeminiBanner" style="background:none; border:none; color:#64748B; font-size:0.8rem; cursor:pointer;">✕</button>
           </div>
-          <div style="display:flex; gap:6px; margin-top:8px;">
-            <input type="password" id="inputBatchQuickGeminiKey" class="form-input" style="font-size:0.78rem; padding:6px 10px;" placeholder="AIzaSy... (Gemini APIキーを貼り付け)">
+          <form style="display:flex; gap:6px; margin-top:8px;" onsubmit="return false;">
+            <input type="password" id="inputBatchQuickGeminiKey" class="form-input" aria-label="Gemini APIキー" autocomplete="off" style="font-size:0.78rem; padding:6px 10px;" placeholder="AIzaSy... (Gemini APIキーを貼り付け)">
             <button type="button" id="btnSaveBatchQuickGeminiKey" class="btn-primary" style="padding:6px 12px; font-size:0.75rem; white-space:nowrap;">保存</button>
-          </div>
+          </form>
         </div>
 
         <!-- Target Campaign Selector & Suffix Info -->

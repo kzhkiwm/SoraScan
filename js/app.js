@@ -22,6 +22,10 @@ class SoraScanApp {
     this.pendingRecord = null;
     this.currentBatchAnalysis = null;
 
+    // 複数選択モード状態
+    this.selectMode = false;
+    this.selectedIds = new Set();
+
     // シーケンサー状態
     this.sequencer = {
       active: false,
@@ -195,6 +199,19 @@ class SoraScanApp {
     this.btnDismissGeminiBanner = document.getElementById('btnDismissGeminiBanner');
     this.inputBatchQuickGeminiKey = document.getElementById('inputBatchQuickGeminiKey');
     this.btnSaveBatchQuickGeminiKey = document.getElementById('btnSaveBatchQuickGeminiKey');
+
+    // 複数選択・編集・APIテスト関連要素
+    this.btnToggleSelectMode = document.getElementById('btnToggleSelectMode');
+    this.selectionActionBar = document.getElementById('selectionActionBar');
+    this.selectionCountLabel = document.getElementById('selectionCountLabel');
+    this.btnSelectAllVisible = document.getElementById('btnSelectAllVisible');
+    this.btnBatchMarkUsed = document.getElementById('btnBatchMarkUsed');
+    this.btnBatchMarkUnused = document.getElementById('btnBatchMarkUnused');
+    this.btnBatchDeleteSelected = document.getElementById('btnBatchDeleteSelected');
+    this.btnExitSelectMode = document.getElementById('btnExitSelectMode');
+    this.modalConfirmTitleText = document.getElementById('modalConfirmTitleText');
+    this.btnTestGeminiApiKey = document.getElementById('btnTestGeminiApiKey');
+    this.geminiTestResult = document.getElementById('geminiTestResult');
 
     // トースト
     this.toastContainer = document.getElementById('toastContainer');
@@ -521,9 +538,92 @@ class SoraScanApp {
       this.inputGeminiApiKey.addEventListener('change', (e) => {
         const val = e.target.value.trim();
         Storage.saveSettings({ geminiApiKey: val });
+        if (this.geminiTestResult) this.geminiTestResult.style.display = 'none';
         this.showToast(val ? '✨ Gemini AI高精度認識が有効になりました' : '端末内OCRモードに切り替えました');
       });
     }
+
+    // Gemini APIキー接続テスト
+    if (this.btnTestGeminiApiKey) {
+      this.btnTestGeminiApiKey.addEventListener('click', async () => {
+        const key = (this.inputGeminiApiKey?.value || '').trim();
+        if (!key) {
+          this.showToast('⚠️ 先にGemini APIキーを入力してください');
+          return;
+        }
+        Storage.saveSettings({ geminiApiKey: key });
+        this.btnTestGeminiApiKey.disabled = true;
+        this.btnTestGeminiApiKey.textContent = '確認中...';
+        if (this.geminiTestResult) {
+          this.geminiTestResult.style.display = 'block';
+          this.geminiTestResult.style.color = 'var(--sky-blue-text)';
+          this.geminiTestResult.textContent = '🔄 Gemini APIへ接続テスト中...';
+        }
+        try {
+          const res = await this.scanner.testGeminiApiKey(key);
+          if (this.geminiTestResult) {
+            this.geminiTestResult.style.color = res.ok ? '#059669' : '#DC2626';
+            this.geminiTestResult.textContent = res.ok ? `✓ ${res.message}` : `✕ ${res.message}`;
+          }
+          this.showToast(res.ok ? `✨ ${res.message}` : `⚠️ 接続失敗: ${res.message}`);
+        } finally {
+          this.btnTestGeminiApiKey.disabled = false;
+          this.btnTestGeminiApiKey.textContent = '接続テスト';
+        }
+      });
+    }
+
+    // 一覧の複数選択モード
+    if (this.btnToggleSelectMode) {
+      this.btnToggleSelectMode.addEventListener('click', () => this.toggleSelectMode());
+    }
+    if (this.btnExitSelectMode) {
+      this.btnExitSelectMode.addEventListener('click', () => this.toggleSelectMode(false));
+    }
+    if (this.btnSelectAllVisible) {
+      this.btnSelectAllVisible.addEventListener('click', () => this.selectAllVisibleSerials());
+    }
+    if (this.btnBatchMarkUsed) {
+      this.btnBatchMarkUsed.addEventListener('click', () => this.applyBatchStatusToSelected('used'));
+    }
+    if (this.btnBatchMarkUnused) {
+      this.btnBatchMarkUnused.addEventListener('click', () => this.applyBatchStatusToSelected('unused'));
+    }
+    if (this.btnBatchDeleteSelected) {
+      this.btnBatchDeleteSelected.addEventListener('click', () => this.deleteSelectedSerials());
+    }
+
+    // モーダルの背景クリック & Escapeキー閉じ対応
+    const modalClosers = [
+      { el: this.modalConfirm, close: () => this.closeConfirmModal() },
+      { el: this.modalSettings, close: () => this.closeSettingsModal() },
+      { el: this.modalCampaigns, close: () => this.closeCampaignsModal() },
+      { el: this.modalAutoApply, close: () => this.closeAutoApplyModal() },
+      {
+        el: this.modalBatchImport,
+        close: () => {
+          if (this.batchOcrLoadingOverlay && this.batchOcrLoadingOverlay.style.display === 'flex') return;
+          this.closeBatchImportModal();
+        }
+      }
+    ];
+
+    modalClosers.forEach(({ el, close }) => {
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (e.target === el) close();
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      for (const { el, close } of modalClosers) {
+        if (el && el.classList.contains('open')) {
+          close();
+          break;
+        }
+      }
+    });
 
     // バックアップ書き出し
     this.btnBackupExport.addEventListener('click', () => {
@@ -795,6 +895,20 @@ class SoraScanApp {
    */
   openConfirmModal(data) {
     this.pendingRecord = data;
+    const isEditMode = Boolean(data && data.id);
+
+    if (this.modalConfirmTitleText) {
+      this.modalConfirmTitleText.textContent = isEditMode
+        ? 'シリアルナンバーの編集'
+        : 'シリアルナンバーの確認・登録';
+    }
+    if (this.btnModalSaveAndNext) {
+      this.btnModalSaveAndNext.style.display = isEditMode ? 'none' : '';
+    }
+    if (this.btnModalSave) {
+      this.btnModalSave.textContent = isEditMode ? '変更を保存' : '保存して一覧へ';
+    }
+
     this.modalSerialInput.value = Storage.formatSerialForDisplay(data.serial);
     if (this.modalTypeSelect) {
       this.modalTypeSelect.value = data.type || '';
@@ -828,9 +942,9 @@ class SoraScanApp {
     const counter = document.getElementById('modalCharCounter');
     if (counter) {
       if (clean.length === 14) {
-        counter.innerHTML = `<span style="color:#10B981;">✓ 14 / 14文字（日向坂46正規仕様）</span>`;
+        counter.innerHTML = `<span style="color:#059669;">✓ 14 / 14文字（日向坂46正規仕様）</span>`;
       } else {
-        counter.innerHTML = `<span style="color:#F59E0B;">文字数: ${clean.length} / 14文字</span>`;
+        counter.innerHTML = `<span style="color:#D97706;">文字数: ${clean.length} / 14文字</span>`;
       }
     }
 
@@ -1018,6 +1132,9 @@ class SoraScanApp {
       });
     }
 
+    this.visibleSerialIds = allItems.map(item => item.id);
+    this.updateSelectionActionBar();
+
     this.serialListContainer.innerHTML = '';
 
     if (allItems.length === 0) {
@@ -1029,7 +1146,8 @@ class SoraScanApp {
 
     allItems.forEach(item => {
       const card = document.createElement('div');
-      card.className = `serial-card ${item.status === 'used' ? 'used' : ''}`;
+      const isSelected = this.selectMode && this.selectedIds.has(item.id);
+      card.className = `serial-card ${item.status === 'used' ? 'used' : ''} ${isSelected ? 'is-selected' : ''}`;
       
       const formattedSerial = Storage.formatSerialForDisplay(item.serial);
       const isUsed = item.status === 'used';
@@ -1037,10 +1155,11 @@ class SoraScanApp {
       const safeApplyUrl = Storage.sanitizeUrl(item.applyUrl || '');
 
       card.innerHTML = `
+        ${this.selectMode ? `<input type="checkbox" class="serial-select-checkbox" aria-label="${formattedSerial} を選択" ${isSelected ? 'checked' : ''}>` : ''}
         <div class="serial-info">
           <div class="serial-code-text">${formattedSerial}</div>
           <div class="serial-meta">
-            ${campTitle ? `<span style="background:rgba(124,199,232,0.15); color:var(--sky-blue); font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">${this.escapeHtml(campTitle)}</span>` : ''}
+            ${campTitle ? `<span style="background:var(--sky-blue-soft); color:var(--sky-blue-text); font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">${this.escapeHtml(campTitle)}</span>` : ''}
             ${item.type ? `<span class="type-tag">${this.escapeHtml(item.type)}</span>` : ''}
             <span class="status-badge ${isUsed ? 'used' : 'unused'}">${isUsed ? '応募済' : '未応募'}</span>
             <span>${new Date(item.createdAt).toLocaleDateString('ja-JP')}</span>
@@ -1065,6 +1184,12 @@ class SoraScanApp {
             </svg>
             コピー
           </button>
+          <button class="btn-card-edit" title="シリアル・メモを編集" data-id="${item.id}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+          </button>
           <button class="btn-card-status ${isUsed ? 'is-used' : ''}" title="${isUsed ? '未応募に戻す' : '応募済みにする'}" data-id="${item.id}" data-current="${item.status}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               ${isUsed ? '<polyline points="20 6 9 17 4 12"></polyline>' : '<circle cx="12" cy="12" r="10"></circle>'}
@@ -1079,6 +1204,37 @@ class SoraScanApp {
         </div>
       `;
 
+      // 複数選択モード時のチェックボックス・カードクリック選択
+      if (this.selectMode) {
+        const cb = card.querySelector('.serial-select-checkbox');
+        const toggleSelection = () => {
+          if (this.selectedIds.has(item.id)) {
+            this.selectedIds.delete(item.id);
+          } else {
+            this.selectedIds.add(item.id);
+          }
+          card.classList.toggle('is-selected', this.selectedIds.has(item.id));
+          if (cb) cb.checked = this.selectedIds.has(item.id);
+          this.updateSelectionActionBar();
+        };
+        if (cb) {
+          cb.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleSelection();
+          });
+        }
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          toggleSelection();
+        });
+      }
+
+      // 編集ボタン
+      card.querySelector('.btn-card-edit').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.openConfirmModal(item);
+      });
+
       // 応募サイト直行ボタン
       const btnVisit = card.querySelector('.btn-card-visit');
       if (btnVisit) {
@@ -1089,17 +1245,26 @@ class SoraScanApp {
             this.showToast('⚠️ 登録されている応募URLが無効または安全ではありません');
             return;
           }
-          navigator.clipboard.writeText(item.serial).then(() => {
-            this.showToast(`📋 ${formattedSerial} をコピーし、公式応募サイトを開きます`);
-            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          // モバイルのポップアップブロック回避のためユーザー操作内で同期オープン
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          this.copyTextSafe(item.serial).then((copied) => {
+            if (copied) {
+              this.showToast(`📋 ${formattedSerial} をコピーし、公式応募サイトを開きました`);
+            } else {
+              this.showToast(`🌐 公式応募サイトを開きました（コピーは手動で行ってください）`);
+            }
           });
         });
       }
 
       // コピーボタン
       card.querySelector('.btn-card-copy').addEventListener('click', () => {
-        navigator.clipboard.writeText(item.serial).then(() => {
-          this.showToast(`📋 ${formattedSerial} をコピーしました！`);
+        this.copyTextSafe(item.serial).then((copied) => {
+          if (copied) {
+            this.showToast(`📋 ${formattedSerial} をコピーしました！`);
+          } else {
+            this.showToast('⚠️ クリップボードへのコピーに失敗しました');
+          }
         });
       });
 
@@ -1916,22 +2081,36 @@ class SoraScanApp {
         : '一括登録を実行 (0件)';
     }
 
-    // プレビューチップの描画 (上位20件)
+    // プレビューチップの描画 (上位20件 + 除外サンプル上位5件)
     const previewList = [
-      ...result.newSerials.map(s => ({ code: s.serial, isNew: true })),
-      ...result.existingSerials.map(s => ({ code: s.serial, isNew: false }))
+      ...result.newSerials.map(s => ({ code: s.serial, kind: 'new' })),
+      ...result.existingSerials.map(s => ({ code: s.serial, kind: 'dup' }))
     ];
+    const invalidList = (result.invalidSamples || []).map(item => ({
+      code: item.clean || item.token,
+      kind: 'invalid',
+      reason: item.reason === 'suffix_mismatch' ? '末尾不一致' : '桁/文字不正'
+    }));
 
-    if (previewList.length > 0) {
+    if (previewList.length > 0 || invalidList.length > 0) {
       this.batchPreviewWrapper.style.display = 'block';
       const maxDisplay = 20;
       const displayItems = previewList.slice(0, maxDisplay);
-      this.batchPreviewChips.innerHTML = displayItems.map(item => `
-        <span class="batch-chip ${item.isNew ? 'chip-new' : 'chip-dup'}" title="${item.isNew ? '新規登録' : '既存登録済み(スキップ)'}">
+      const validHtml = displayItems.map(item => `
+        <span class="batch-chip ${item.kind === 'new' ? 'chip-new' : 'chip-dup'}" title="${item.kind === 'new' ? '新規登録' : '既存登録済み(スキップ)'}">
           ${this.escapeHtml(Storage.formatSerialForDisplay(item.code))}
-          <span style="font-size:0.65rem; opacity:0.8;">(${item.isNew ? '新規' : '登録済'})</span>
+          <span style="font-size:0.65rem; opacity:0.8;">(${item.kind === 'new' ? '新規' : '登録済'})</span>
         </span>
       `).join('') + (previewList.length > maxDisplay ? `<span style="font-size:0.75rem; color:var(--text-muted); align-self:center;">...他 ${previewList.length - maxDisplay} 件</span>` : '');
+
+      const invalidHtml = invalidList.map(item => `
+        <span class="batch-chip chip-invalid" title="除外: ${item.reason}">
+          ${this.escapeHtml(item.code)}
+          <span style="font-size:0.65rem; opacity:0.85;">(${item.reason})</span>
+        </span>
+      `).join('') + (result.invalidCount > invalidList.length ? `<span style="font-size:0.72rem; color:#B91C1C; align-self:center;">...他除外 ${result.invalidCount - invalidList.length} 件</span>` : '');
+
+      this.batchPreviewChips.innerHTML = validHtml + invalidHtml;
     } else {
       this.batchPreviewWrapper.style.display = 'none';
       this.batchPreviewChips.innerHTML = '';
@@ -2083,6 +2262,117 @@ class SoraScanApp {
     setTimeout(() => {
       if (toast.parentNode) toast.parentNode.removeChild(toast);
     }, 3000);
+  }
+
+  /**
+   * 複数選択モードの切り替え
+   * @param {boolean} [forceState]
+   */
+  toggleSelectMode(forceState = null) {
+    this.selectMode = forceState !== null ? Boolean(forceState) : !this.selectMode;
+    if (!this.selectMode) {
+      this.selectedIds.clear();
+    }
+    if (this.btnToggleSelectMode) {
+      this.btnToggleSelectMode.classList.toggle('is-active', this.selectMode);
+    }
+    this.renderList();
+  }
+
+  /**
+   * 複数選択アクションバーの表示・件数更新
+   */
+  updateSelectionActionBar() {
+    if (!this.selectionActionBar) return;
+    this.selectionActionBar.style.display = this.selectMode ? 'flex' : 'none';
+    if (!this.selectMode) return;
+
+    const count = this.selectedIds.size;
+    if (this.selectionCountLabel) {
+      this.selectionCountLabel.textContent = `${count}件選択中`;
+    }
+    if (this.btnBatchMarkUsed) this.btnBatchMarkUsed.disabled = count === 0;
+    if (this.btnBatchMarkUnused) this.btnBatchMarkUnused.disabled = count === 0;
+    if (this.btnBatchDeleteSelected) this.btnBatchDeleteSelected.disabled = count === 0;
+    if (this.btnSelectAllVisible) {
+      const visible = this.visibleSerialIds || [];
+      const allSelected = visible.length > 0 && visible.every(id => this.selectedIds.has(id));
+      this.btnSelectAllVisible.textContent = allSelected ? '選択を全解除' : '表示中を全選択';
+    }
+  }
+
+  /**
+   * 表示中のシリアルを全選択／全解除
+   */
+  selectAllVisibleSerials() {
+    const visible = this.visibleSerialIds || [];
+    if (visible.length === 0) return;
+    const allSelected = visible.every(id => this.selectedIds.has(id));
+    if (allSelected) {
+      visible.forEach(id => this.selectedIds.delete(id));
+    } else {
+      visible.forEach(id => this.selectedIds.add(id));
+    }
+    this.renderList();
+  }
+
+  /**
+   * 選択中のシリアルを一括ステータス変更
+   */
+  applyBatchStatusToSelected(newStatus) {
+    const ids = Array.from(this.selectedIds);
+    if (ids.length === 0) return;
+    const updated = Storage.batchUpdateStatus(ids, newStatus);
+    this.selectedIds.clear();
+    this.renderList();
+    this.showToast(
+      newStatus === 'used'
+        ? `✅ ${updated}件をまとめて「応募済」にしました`
+        : `↺ ${updated}件をまとめて「未応募」に戻しました`
+    );
+  }
+
+  /**
+   * 選択中のシリアルを一括削除
+   */
+  deleteSelectedSerials() {
+    const ids = Array.from(this.selectedIds);
+    if (ids.length === 0) return;
+    if (!confirm(`選択中の ${ids.length} 件のシリアルを削除しますか？`)) return;
+    const deleted = Storage.batchDelete(ids);
+    this.selectedIds.clear();
+    this.renderList();
+    this.showToast(`🗑 ${deleted}件のシリアルを削除しました`);
+  }
+
+  /**
+   * クリップボードへの安全なコピー（非HTTPS・権限拒否時のフォールバック付き）
+   * @param {string} text
+   * @returns {Promise<boolean>}
+   */
+  async copyTextSafe(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {
+      // フォールバックへ
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
   }
 
   escapeHtml(str) {

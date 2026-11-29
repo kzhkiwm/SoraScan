@@ -1,5 +1,5 @@
 // SoraScan Service Worker
-const CACHE_NAME = 'sorascan-cache-v1';
+const CACHE_NAME = 'sorascan-cache-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   './js/app.js',
   './js/storage.js',
   './js/scanner.js',
+  './js/bookmarklet.js',
   './js/simulator.js',
   './icons/icon.svg',
   './manifest.webmanifest'

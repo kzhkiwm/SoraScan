@@ -4,6 +4,7 @@
  */
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_INTERACTIONS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
 export class ScannerEngine {
   constructor(options = {}) {
@@ -247,6 +248,157 @@ export class ScannerEngine {
   }
 
   /**
+   * Gemini Interactions API 共通呼び出しヘルパー
+   * - モデル: gemini-3.5-flash-lite（デフォルト思考レベル: minimal）
+   * - 認証: x-goog-api-key ヘッダ（URLクエリ露出防止）
+   * - 非推奨の temperature / top_p / top_k パラメータは送信しない
+   * @param {Object} params
+   * @param {string} params.apiKey
+   * @param {string} params.prompt
+   * @param {string} params.base64Data
+   * @param {string} [params.mimeType='image/jpeg']
+   * @param {Object|null} [params.responseSchema=null]
+   * @returns {Promise<string>}
+   */
+  async _callGeminiInteraction({ apiKey, prompt, base64Data, mimeType = 'image/jpeg', responseSchema = null, timeoutMs = 25000 }) {
+    const payload = {
+      model: GEMINI_MODEL,
+      input: [
+        { type: 'text', text: prompt },
+        {
+          type: 'image',
+          data: base64Data,
+          mime_type: mimeType
+        }
+      ]
+    };
+
+    if (responseSchema) {
+      payload.response_format = {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: responseSchema
+      };
+    }
+
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(GEMINI_INTERACTIONS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || `Gemini API エラー: HTTP ${response.status}`);
+      }
+
+      const resJson = await response.json();
+      return this._extractInteractionText(resJson);
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error(`Gemini API の応答がタイムアウトしました（${Math.round(timeoutMs / 1000)}秒）`);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timerId);
+    }
+  }
+
+  /**
+   * Gemini APIキーの接続テスト（軽量テキスト呼び出し）
+   * @param {string} apiKey
+   * @returns {Promise<{ok: boolean, model: string, message: string}>}
+   */
+  async testGeminiApiKey(apiKey) {
+    if (!apiKey || !apiKey.trim()) {
+      return { ok: false, model: GEMINI_MODEL, message: 'APIキーが入力されていません' };
+    }
+
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(GEMINI_INTERACTIONS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey.trim()
+        },
+        body: JSON.stringify({
+          model: GEMINI_MODEL,
+          input: 'Reply with OK.'
+        }),
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        return {
+          ok: false,
+          model: GEMINI_MODEL,
+          message: errJson.error?.message || `HTTP ${response.status} エラー`
+        };
+      }
+      return {
+        ok: true,
+        model: GEMINI_MODEL,
+        message: `接続成功（${GEMINI_MODEL}）`
+      };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return { ok: false, model: GEMINI_MODEL, message: '接続がタイムアウトしました（15秒）' };
+      }
+      return { ok: false, model: GEMINI_MODEL, message: err?.message || '通信エラーが発生しました' };
+    } finally {
+      clearTimeout(timerId);
+    }
+  }
+
+  /**
+   * Interactions API レスポンスの steps 配列から出力テキストを抽出
+   * @param {Object} resJson
+   * @returns {string}
+   */
+  _extractInteractionText(resJson) {
+    if (!resJson || typeof resJson !== 'object') return '';
+
+    if (Array.isArray(resJson.steps)) {
+      const modelSteps = resJson.steps.filter(step => step && step.type === 'model_output' && Array.isArray(step.content));
+      const targetStep = modelSteps[modelSteps.length - 1];
+      if (targetStep) {
+        const texts = targetStep.content
+          .filter(item => item && item.type === 'text' && typeof item.text === 'string')
+          .map(item => item.text);
+        if (texts.length > 0) {
+          return texts.join('').trim();
+        }
+      }
+    }
+
+    // フォールバック: 旧スキーマ outputs / output_text 形式
+    if (typeof resJson.output_text === 'string') {
+      return resJson.output_text.trim();
+    }
+    if (Array.isArray(resJson.outputs)) {
+      const texts = resJson.outputs
+        .filter(item => item && item.type === 'text' && typeof item.text === 'string')
+        .map(item => item.text);
+      if (texts.length > 0) {
+        return texts.join('').trim();
+      }
+    }
+
+    return '';
+  }
+
+  /**
    * 券面全体から作品情報（アルバム・シングル名、応募サイトURL、応募期間等）をスマート抽出
    * ユーザーリクエスト：「アルバム名は上部の黒字部分、応募サイトはQRコードで確認できます」
    * @param {HTMLImageElement|HTMLVideoElement|Blob|File|HTMLCanvasElement} source
@@ -302,19 +454,24 @@ export class ScannerEngine {
 JSONフォーマット例:
 {"title": "日向坂46 18thシングル『イチャイチャ虫』", "shortTitle": "18th「イチャイチャ虫」", "applyUrl": "https://ticket.fortunemeets.app/hinatazaka46/18th", "period": "2026/09/30 10:00 〜 2026/11/30 23:59", "serial": "JR4KAR7KQ4B8TN"}`;
 
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${options.geminiApiKey}`;
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: base64Data } }] }],
-            generationConfig: { temperature: 0.1, maxOutputTokens: 300 }
-          })
+        let text = await this._callGeminiInteraction({
+          apiKey: options.geminiApiKey,
+          prompt,
+          base64Data,
+          mimeType: 'image/jpeg',
+          responseSchema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              shortTitle: { type: 'string' },
+              applyUrl: { type: 'string' },
+              period: { type: 'string' },
+              serial: { type: 'string' }
+            }
+          }
         });
 
-        if (response.ok) {
-          const resJson = await response.json();
-          let text = resJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+        if (text) {
           text = text.replace(/^```json/i, '').replace(/```$/i, '').trim();
           const parsed = JSON.parse(text);
           if (parsed && (parsed.title || parsed.applyUrl)) {
@@ -405,10 +562,6 @@ JSONフォーマット例:
       console.warn('Local title OCR failed:', ocrErr);
     }
 
-    if (!detectedUrl) {
-      detectedUrl = 'https://ticket.fortunemeets.app/hinatazaka46/18th';
-    }
-
     this.onStatusChange({ status: 'done', message: '作品情報の解析が完了しました' });
     if (detectedTitle || detectedUrl) {
       this.triggerSuccessEffect();
@@ -426,11 +579,11 @@ JSONフォーマット例:
     }
 
     return {
-      title: detectedTitle || '日向坂46 18thシングル『イチャイチャ虫』',
-      shortTitle: shortTitle || '18th「イチャイチャ虫」',
+      title: detectedTitle || '',
+      shortTitle: shortTitle || '',
       serialSuffix: serialSuffix,
-      applyUrl: detectedUrl || 'https://ticket.fortunemeets.app/hinatazaka46/18th',
-      period: detectedPeriod || '2026/09/30 10:00 〜 2026/11/30 23:59',
+      applyUrl: detectedUrl || '',
+      period: detectedPeriod || '',
       serial: detectedSerial || null
     };
   }
@@ -489,39 +642,12 @@ ${suffixHint}
 - 上部の説明文やURL（"18th", "SRCL 13850~1", "TYPE-A", "fortunemeets"など）は絶対に無視してください。
 - 余計な説明、前置き、引用符、Markdownは一切含めず、抽出した14文字（例: JR4KAR7KQ4B8TN）のみを出力してください。`;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-
-    const payload = {
-      contents: [{
-        parts: [
-          { text: prompt },
-          {
-            inlineData: {
-              mimeType: 'image/jpeg',
-              data: base64Data
-            }
-          }
-        ]
-      }],
-      generationConfig: {
-        temperature: 0.1,
-        maxOutputTokens: 100
-      }
-    };
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+    const candidateText = await this._callGeminiInteraction({
+      apiKey,
+      prompt,
+      base64Data,
+      mimeType: 'image/jpeg'
     });
-
-    if (!response.ok) {
-      const errJson = await response.json().catch(() => ({}));
-      throw new Error(errJson.error?.message || `Gemini API エラー: HTTP ${response.status}`);
-    }
-
-    const resJson = await response.json();
-    const candidateText = resJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
     let cleanSerial = candidateText.replace(/[^A-Z0-9]/gi, '').toUpperCase();
 
     // 抽出されたシリアルが14文字で末尾2文字が指定サフィックスと1文字違いの類似なら安全に補正
@@ -628,39 +754,16 @@ ${suffixHint}
 - 出力は必ずJSONの文字列配列形式（["CODE1", "CODE2", ...]）のみで出力してください。
 - 説明文やMarkdownコードブロックは不要です。純粋なJSON文字列配列のみを出力してください。`;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-
-    const payload = {
-      contents: [{
-        parts: [
-          { text: prompt },
-          {
-            inlineData: {
-              mimeType: 'image/jpeg',
-              data: base64Data
-            }
-          }
-        ]
-      }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json'
+    const candidateText = (await this._callGeminiInteraction({
+      apiKey,
+      prompt,
+      base64Data,
+      mimeType: 'image/jpeg',
+      responseSchema: {
+        type: 'array',
+        items: { type: 'string' }
       }
-    };
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      const errJson = await response.json().catch(() => ({}));
-      throw new Error(errJson.error?.message || `Gemini API エラー: HTTP ${response.status}`);
-    }
-
-    const resJson = await response.json();
-    const candidateText = resJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '[]';
+    })) || '[]';
 
     let serials = [];
     try {
@@ -861,6 +964,9 @@ ${suffixHint}
     } else if (source instanceof HTMLImageElement) {
       naturalW = source.naturalWidth;
       naturalH = source.naturalHeight;
+    } else if (source instanceof HTMLCanvasElement) {
+      naturalW = source.width;
+      naturalH = source.height;
     } else if (source instanceof Blob || source instanceof File) {
       const img = await this._loadImageFromFile(source);
       return this.preprocessImage(img, false);

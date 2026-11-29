@@ -750,13 +750,24 @@ export const Storage = {
     const list = this.getAll(campaignId);
     const headers = ['シリアルナンバー', 'ステータス', '形態・盤種', '対象作品', '応募サイトURL', '登録方式', '登録日時', '使用日時', 'メモ'];
 
+    const methodLabels = {
+      qr: 'QRスキャン',
+      ocr: 'OCR文字読取',
+      gemini: 'Gemini AI認識',
+      batch_import: '一括登録',
+      simulator_ocr: '模擬券OCR',
+      simulator: '模擬券',
+      import: 'JSON復元',
+      manual: '手動入力'
+    };
+
     const rows = list.map(item => [
       `"${this.formatSerialForDisplay(item.serial)}"`,
       `"${item.status === 'unused' ? '未応募' : '応募済'}"`,
-      `"${item.type || ''}"`,
-      `"${item.campaignTitle || item.singleTitle || ''}"`,
-      `"${item.applyUrl || ''}"`,
-      `"${item.scanMethod === 'qr' ? 'QRスキャン' : item.scanMethod === 'ocr' ? 'OCR文字読取' : '手動入力'}"`,
+      `"${(item.type || '').replace(/"/g, '""')}"`,
+      `"${(item.campaignTitle || item.singleTitle || '').replace(/"/g, '""')}"`,
+      `"${(item.applyUrl || '').replace(/"/g, '""')}"`,
+      `"${methodLabels[item.scanMethod] || '手動入力'}"`,
       `"${new Date(item.createdAt).toLocaleString('ja-JP')}"`,
       `"${item.usedAt ? new Date(item.usedAt).toLocaleString('ja-JP') : '-'}"`,
       `"${(item.note || '').replace(/"/g, '""')}"`

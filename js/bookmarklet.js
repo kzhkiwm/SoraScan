@@ -64,7 +64,7 @@ export class BookmarkletEngine {
   let autoTimer = null;
   const appliedSerials = [];
 
-  // スタイルの注入
+  // スタイルの注入（明るいクリア空色ライトデザイン）
   const styleEl = document.createElement('style');
   styleEl.id = 'sorascan-bookmarklet-styles';
   styleEl.textContent = \`
@@ -75,15 +75,13 @@ export class BookmarkletEngine {
       transform: translateX(-50%);
       width: calc(100% - 20px);
       max-width: 500px;
-      background: rgba(15, 23, 42, 0.94);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1.5px solid rgba(124, 199, 232, 0.6);
+      background: #ffffff;
+      border: 1.5px solid #7cc7e8;
       border-radius: 18px;
       padding: 12px 14px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 24px rgba(124, 199, 232, 0.25);
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Zen Kaku Gothic New", "Segoe UI", Roboto, sans-serif;
+      box-shadow: 0 12px 32px rgba(11, 110, 186, 0.2), 0 2px 8px rgba(15, 23, 42, 0.08);
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans JP", "Segoe UI", Roboto, sans-serif;
       z-index: 9999999;
       box-sizing: border-box;
       transition: all 0.3s ease;
@@ -109,13 +107,13 @@ export class BookmarkletEngine {
       align-items: center;
       gap: 6px;
       font-size: 0.84rem;
-      font-weight: 700;
-      color: #7cc7e8;
+      font-weight: 800;
+      color: #0b6eba;
     }
     .ss-count-badge {
-      background: rgba(124, 199, 232, 0.2);
-      color: #7cc7e8;
-      border: 1px solid rgba(124, 199, 232, 0.4);
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
       padding: 1px 7px;
       border-radius: 12px;
       font-size: 0.72rem;
@@ -127,9 +125,9 @@ export class BookmarkletEngine {
       gap: 6px;
     }
     .ss-icon-btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: none;
-      color: #94a3b8;
+      background: #f0f8ff;
+      border: 1px solid #d6eaf8;
+      color: #475569;
       width: 26px;
       height: 26px;
       border-radius: 50%;
@@ -141,8 +139,8 @@ export class BookmarkletEngine {
       transition: background 0.15s;
     }
     .ss-icon-btn:hover {
-      background: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
+      background: #e0f2fe;
+      color: #0f172a;
     }
     .ss-body {
       display: flex;
@@ -150,8 +148,8 @@ export class BookmarkletEngine {
       gap: 8px;
     }
     .ss-current-card {
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px dashed rgba(124, 199, 232, 0.35);
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
       border-radius: 10px;
       padding: 8px 12px;
       display: flex;
@@ -161,8 +159,8 @@ export class BookmarkletEngine {
     .ss-serial-text {
       font-family: monospace;
       font-size: 1.05rem;
-      font-weight: 700;
-      color: #ffffff;
+      font-weight: 800;
+      color: #0f172a;
       letter-spacing: 1.5px;
     }
     .ss-actions-grid {
@@ -184,25 +182,25 @@ export class BookmarkletEngine {
       transition: all 0.2s ease;
     }
     .ss-btn-batch {
-      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      background: linear-gradient(135deg, #1ea7e1 0%, #0b6eba 100%);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+      box-shadow: 0 3px 10px rgba(11, 110, 186, 0.25);
     }
     .ss-btn-batch:hover {
-      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      filter: brightness(1.06);
     }
     .ss-btn-auto {
-      background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.25);
     }
     .ss-btn-auto.active {
-      background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
       animation: ss-pulse 1.5s infinite;
     }
     .ss-status-msg {
       font-size: 0.74rem;
-      color: #94a3b8;
+      color: #475569;
       text-align: center;
       line-height: 1.4;
       min-height: 18px;
@@ -216,6 +214,10 @@ export class BookmarkletEngine {
 
   const bar = document.createElement('div');
   bar.id = 'sorascan-floating-bar';
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
 
   function render() {
     const total = serialsQueue.length;
@@ -232,7 +234,7 @@ export class BookmarkletEngine {
           <button class="ss-icon-btn" id="ss-btn-close">✕</button>
         </div>
         <div class="ss-body">
-          <div class="ss-current-card" style="justify-content:center; color:#34d399; font-weight:700;">
+          <div class="ss-current-card" style="justify-content:center; color:#047857; font-weight:700;">
             🎉 すべてのシリアル（\${total}件）を処理しました！
           </div>
           <button class="ss-btn ss-btn-batch" id="ss-btn-finish">
@@ -251,7 +253,7 @@ export class BookmarkletEngine {
         <div class="ss-title-row">
           <span>☀️ SoraScan</span>
           <span class="ss-count-badge">残 \${remaining} / 計 \${total} 件</span>
-          <span style="font-size:0.7rem; color:#94a3b8; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">\${campTitle}</span>
+          <span style="font-size:0.7rem; color:#475569; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">\${escapeHtml(campTitle)}</span>
         </div>
         <div class="ss-controls-top">
           <button class="ss-icon-btn" id="ss-btn-minimize" title="最小化">_</button>
@@ -262,7 +264,7 @@ export class BookmarkletEngine {
       <div class="ss-body" id="ss-body-content">
         <div class="ss-current-card">
           <span class="ss-serial-text">\${formatCode(currentCode)}</span>
-          <span style="font-size:0.72rem; color:#7cc7e8; cursor:pointer;" id="ss-btn-skip">スキップ ↷</span>
+          <span style="font-size:0.72rem; color:#0369a1; font-weight:700; cursor:pointer;" id="ss-btn-skip">スキップ ↷</span>
         </div>
 
         <div class="ss-actions-grid">
@@ -290,7 +292,7 @@ export class BookmarkletEngine {
   function setStatus(msg, isError = false) {
     const el = document.getElementById('ss-status-msg');
     if (el) {
-      el.style.color = isError ? '#f87171' : '#7cc7e8';
+      el.style.color = isError ? '#dc2626' : '#0369a1';
       el.textContent = msg;
     }
   }
