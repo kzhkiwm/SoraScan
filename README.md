@@ -122,6 +122,7 @@ c:\Users\kzhki\AG\SoraScan\
 ├── manifest.webmanifest  # PWAマニフェスト（アプリ名、アイコン、テーマカラー）
 ├── sw.js                 # サービスワーカー（オフラインキャッシュ制御）
 ├── README.md             # 本ドキュメント
+├── AGENTS.md             # AI開発エージェント向け共通ガイドライン
 ├── css/
 │   └── style.css         # 空色グラスモーフィズム・レスポンシブデザイン
 ├── js/
@@ -133,7 +134,9 @@ c:\Users\kzhki\AG\SoraScan\
 ├── icons/
 │   └── icon.svg          # 空色・太陽・スキャナをモチーフにしたアプリアイコン
 └── docs/
-    └── ARCHITECTURE.md   # 技術詳細・アーキテクチャ設計書
+    ├── ARCHITECTURE.md   # 技術詳細・アーキテクチャ設計書
+    ├── USER_MANUAL.md    # エンドユーザー向け操作マニュアル
+    └── AI_DEV_GUIDE.md   # AI開発者向け詳細リファレンス・コードベースマップ
 ```
 
 ---
