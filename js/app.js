@@ -26,6 +26,10 @@ class SoraScanApp {
     this.selectMode = false;
     this.selectedIds = new Set();
 
+    // スキャンモード（デフォルト: 複数枚一括）& 検出ストック
+    this.scannerMode = 'batch';
+    this.scannerBatchStock = [];
+
     // シーケンサー状態
     this.sequencer = {
       active: false,
@@ -212,6 +216,32 @@ class SoraScanApp {
     this.modalConfirmTitleText = document.getElementById('modalConfirmTitleText');
     this.btnTestGeminiApiKey = document.getElementById('btnTestGeminiApiKey');
     this.geminiTestResult = document.getElementById('geminiTestResult');
+
+    // 複数枚一括スキャン・ファースト UI 要素
+    this.viewfinderWrapper = document.getElementById('viewfinderWrapper');
+    this.btnScanModeBatch = document.getElementById('btnScanModeBatch');
+    this.btnScanModeSingle = document.getElementById('btnScanModeSingle');
+    this.batchGridOverlay = document.getElementById('batchGridOverlay');
+    this.singleTargetOverlay = document.getElementById('singleTargetOverlay');
+    this.scannerBatchLoading = document.getElementById('scannerBatchLoading');
+    this.scannerBatchLoadingTitle = document.getElementById('scannerBatchLoadingTitle');
+    this.scannerBatchLoadingDesc = document.getElementById('scannerBatchLoadingDesc');
+    this.batchScannerControls = document.getElementById('batchScannerControls');
+    this.singleScannerControls = document.getElementById('singleScannerControls');
+    this.scannerBatchGeminiHint = document.getElementById('scannerBatchGeminiHint');
+    this.btnScannerHintOpenSettings = document.getElementById('btnScannerHintOpenSettings');
+    this.fileBatchScanCameraFallback = document.getElementById('fileBatchScanCameraFallback');
+    this.fileBatchScanPhotos = document.getElementById('fileBatchScanPhotos');
+    this.btnBatchCaptureCamera = document.getElementById('btnBatchCaptureCamera');
+    this.btnBatchPickPhotos = document.getElementById('btnBatchPickPhotos');
+    this.btnBatchGoTextImport = document.getElementById('btnBatchGoTextImport');
+    this.scannerBatchTray = document.getElementById('scannerBatchTray');
+    this.trayCountBadge = document.getElementById('trayCountBadge');
+    this.trayDupBadge = document.getElementById('trayDupBadge');
+    this.btnClearScannerBatch = document.getElementById('btnClearScannerBatch');
+    this.scannerBatchTrayChips = document.getElementById('scannerBatchTrayChips');
+    this.inputScannerBatchNote = document.getElementById('inputScannerBatchNote');
+    this.btnCommitScannerBatch = document.getElementById('btnCommitScannerBatch');
 
     // トースト
     this.toastContainer = document.getElementById('toastContainer');
@@ -539,7 +569,54 @@ class SoraScanApp {
         const val = e.target.value.trim();
         Storage.saveSettings({ geminiApiKey: val });
         if (this.geminiTestResult) this.geminiTestResult.style.display = 'none';
+        this.updateScannerGeminiHint();
         this.showToast(val ? '✨ Gemini AI高精度認識が有効になりました' : '端末内OCRモードに切り替えました');
+      });
+    }
+
+    // 複数枚一括スキャン・ファースト UI イベント
+    if (this.btnScanModeBatch) {
+      this.btnScanModeBatch.addEventListener('click', () => this.setScannerMode('batch'));
+    }
+    if (this.btnScanModeSingle) {
+      this.btnScanModeSingle.addEventListener('click', () => this.setScannerMode('single'));
+    }
+    if (this.btnBatchCaptureCamera) {
+      this.btnBatchCaptureCamera.addEventListener('click', () => this.captureBatchFromCamera());
+    }
+    if (this.btnBatchPickPhotos && this.fileBatchScanPhotos) {
+      this.btnBatchPickPhotos.addEventListener('click', () => this.fileBatchScanPhotos.click());
+    }
+    if (this.fileBatchScanPhotos) {
+      this.fileBatchScanPhotos.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          this.handleBatchScanFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+    }
+    if (this.fileBatchScanCameraFallback) {
+      this.fileBatchScanCameraFallback.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          this.handleBatchScanFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+    }
+    if (this.btnBatchGoTextImport) {
+      this.btnBatchGoTextImport.addEventListener('click', () => this.openBatchImportModal());
+    }
+    if (this.btnScannerHintOpenSettings) {
+      this.btnScannerHintOpenSettings.addEventListener('click', () => this.openSettingsModal());
+    }
+    if (this.btnCommitScannerBatch) {
+      this.btnCommitScannerBatch.addEventListener('click', () => this.commitScannerBatchStock());
+    }
+    if (this.btnClearScannerBatch) {
+      this.btnClearScannerBatch.addEventListener('click', () => {
+        this.scannerBatchStock = [];
+        this.renderScannerBatchTray();
+        this.showToast('検出ストックをクリアしました');
       });
     }
 
@@ -689,6 +766,8 @@ class SoraScanApp {
 
     // スキャンタブに戻った場合はカメラを再開、それ以外はカメラ停止（省電力）
     if (tabId === 'viewScanner') {
+      this.updateScannerGeminiHint();
+      this.renderScannerBatchTray();
       this.scanner.startCamera();
     } else {
       this.scanner.stopCamera();
@@ -2262,6 +2341,256 @@ class SoraScanApp {
     setTimeout(() => {
       if (toast.parentNode) toast.parentNode.removeChild(toast);
     }, 3000);
+  }
+
+  /**
+   * スキャンモードの切り替え（複数枚一括 / 1枚ずつ）
+   * @param {'batch'|'single'} mode
+   */
+  setScannerMode(mode) {
+    this.scannerMode = mode === 'single' ? 'single' : 'batch';
+    const isBatch = this.scannerMode === 'batch';
+
+    if (this.btnScanModeBatch) {
+      this.btnScanModeBatch.classList.toggle('active', isBatch);
+      this.btnScanModeBatch.setAttribute('aria-selected', String(isBatch));
+    }
+    if (this.btnScanModeSingle) {
+      this.btnScanModeSingle.classList.toggle('active', !isBatch);
+      this.btnScanModeSingle.setAttribute('aria-selected', String(!isBatch));
+    }
+    if (this.viewfinderWrapper) {
+      this.viewfinderWrapper.classList.toggle('mode-batch', isBatch);
+      this.viewfinderWrapper.classList.toggle('mode-single', !isBatch);
+    }
+    if (this.batchGridOverlay) {
+      this.batchGridOverlay.style.display = isBatch ? 'flex' : 'none';
+    }
+    if (this.singleTargetOverlay) {
+      this.singleTargetOverlay.style.display = isBatch ? 'none' : 'flex';
+    }
+    if (this.batchScannerControls) {
+      this.batchScannerControls.style.display = isBatch ? 'flex' : 'none';
+    }
+    if (this.singleScannerControls) {
+      this.singleScannerControls.style.display = isBatch ? 'none' : 'flex';
+    }
+    if (this.statusMessage && !this.isProcessing) {
+      this.statusMessage.textContent = isBatch
+        ? 'カメラ準備完了（複数枚を並べて一括撮影できます）'
+        : 'カメラ準備完了（QRコードは自動検知）';
+    }
+  }
+
+  /**
+   * Gemini APIキー未設定時のコンパクト案内表示を更新
+   */
+  updateScannerGeminiHint() {
+    if (!this.scannerBatchGeminiHint) return;
+    const apiKey = (Storage.getSettings().geminiApiKey || '').trim();
+    this.scannerBatchGeminiHint.style.display = apiKey ? 'none' : 'flex';
+  }
+
+  /**
+   * ライブカメラから複数枚を一括キャプチャして解析（カメラ未起動時は標準カメラに自動フォールバック）
+   */
+  async captureBatchFromCamera() {
+    if (this.isProcessing) return;
+
+    const hasLiveVideo = this.videoElement
+      && this.videoElement.readyState >= 2
+      && this.videoElement.videoWidth > 0;
+
+    if (!hasLiveVideo) {
+      // 非HTTPSやカメラ未接続環境では標準カメラピッカーへフォールバック
+      if (this.fileBatchScanCameraFallback) {
+        this.fileBatchScanCameraFallback.click();
+      }
+      return;
+    }
+
+    await this.runBatchScanSource(this.videoElement, 1, 1);
+  }
+
+  /**
+   * 選択された1枚または複数枚の写真から順次シリアルを一括解析
+   * @param {FileList} fileList
+   */
+  async handleBatchScanFiles(fileList) {
+    if (this.isProcessing || !fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    let totalFound = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      const count = await this.runBatchScanSource(files[i], i + 1, files.length, true);
+      totalFound += count;
+    }
+
+    if (files.length > 1) {
+      this.showToast(
+        totalFound > 0
+          ? `🎉 ${files.length}枚の写真から合計 ${totalFound} 件を検出ストックへ追加しました`
+          : `⚠️ ${files.length}枚の写真から有効なシリアルを検出できませんでした`
+      );
+    }
+  }
+
+  /**
+   * 複数枚一括OCR解析の共通実行処理（Gemini優先 → エラー/未設定時は端末内Tesseract自動フォールバック）
+   * @param {HTMLVideoElement|File} source
+   * @param {number} index
+   * @param {number} total
+   * @param {boolean} suppressSummaryToast
+   * @returns {Promise<number>} 新たに検出した件数
+   */
+  async runBatchScanSource(source, index = 1, total = 1, suppressSummaryToast = false) {
+    this.isProcessing = true;
+    const activeCamp = Storage.getActiveCampaign();
+    const expectedSuffix = Storage.getCampaignSuffix(activeCamp?.id);
+    const apiKey = (Storage.getSettings().geminiApiKey || '').trim();
+    const progressLabel = total > 1 ? ` (${index}/${total}枚目)` : '';
+
+    if (this.scannerBatchLoading) {
+      this.scannerBatchLoadingTitle.textContent = apiKey
+        ? `Gemini AIで一括解析中...${progressLabel}`
+        : `端末内OCRで一括解析中...${progressLabel}`;
+      this.scannerBatchLoadingDesc.textContent = expectedSuffix
+        ? `末尾「${expectedSuffix}」を条件にすべての券面を検出しています`
+        : '画像内のすべての応募券を検出しています';
+      this.scannerBatchLoading.style.display = 'flex';
+    }
+
+    try {
+      let res;
+      if (apiKey) {
+        try {
+          res = await this.scanner.recognizeMultipleSerialsWithGemini(source, apiKey, expectedSuffix);
+        } catch (geminiErr) {
+          console.warn('Gemini batch scan failed, falling back to Tesseract:', geminiErr);
+          if (this.scannerBatchLoadingTitle) {
+            this.scannerBatchLoadingTitle.textContent = `端末内OCRへ切替中...${progressLabel}`;
+          }
+          res = await this.scanner.recognizeMultipleSerialsWithTesseract(source, expectedSuffix);
+        }
+      } else {
+        res = await this.scanner.recognizeMultipleSerialsWithTesseract(source, expectedSuffix);
+      }
+
+      const detected = (res && Array.isArray(res.serials)) ? res.serials : [];
+      const addedToStock = this.addCodesToBatchStock(detected);
+
+      if (!suppressSummaryToast) {
+        if (detected.length > 0) {
+          this.showToast(`🎉 ${detected.length}件検出しました（ストックに追加: ${addedToStock}件）`);
+        } else {
+          this.showToast('⚠️ シリアルを検出できませんでした。明るい場所で正面から撮影してください');
+        }
+      }
+      return detected.length;
+    } catch (err) {
+      console.error('Batch scan error:', err);
+      this.showToast(`⚠️ 一括解析エラー: ${err.message || '読み取りに失敗しました'}`);
+      return 0;
+    } finally {
+      this.isProcessing = false;
+      if (this.scannerBatchLoading) {
+        this.scannerBatchLoading.style.display = 'none';
+      }
+    }
+  }
+
+  /**
+   * 検出されたシリアルコード群をスキャン画面内ストックへ追加
+   * @param {string[]} codes
+   * @returns {number} 追加された件数
+   */
+  addCodesToBatchStock(codes) {
+    if (!Array.isArray(codes) || codes.length === 0) return 0;
+    const existingInStock = new Set(this.scannerBatchStock);
+    let added = 0;
+
+    codes.forEach(raw => {
+      const clean = Storage.normalizeSerial(raw);
+      if (clean.length === 14 && /^[A-Z0-9]{14}$/.test(clean) && !existingInStock.has(clean)) {
+        this.scannerBatchStock.push(clean);
+        existingInStock.add(clean);
+        added++;
+      }
+    });
+
+    this.renderScannerBatchTray();
+    return added;
+  }
+
+  /**
+   * スキャン画面内の「検出ストック」パネルを描画
+   */
+  renderScannerBatchTray() {
+    if (!this.scannerBatchTray || !this.scannerBatchTrayChips) return;
+
+    if (this.scannerBatchStock.length === 0) {
+      this.scannerBatchTray.style.display = 'none';
+      this.scannerBatchTrayChips.innerHTML = '';
+      return;
+    }
+
+    const existingSet = new Set(Storage.getAll().map(item => Storage.normalizeSerial(item.serial)));
+    const newCodes = this.scannerBatchStock.filter(code => !existingSet.has(code));
+    const dupCodes = this.scannerBatchStock.filter(code => existingSet.has(code));
+
+    this.scannerBatchTray.style.display = 'flex';
+    if (this.trayCountBadge) {
+      this.trayCountBadge.textContent = `新規 ${newCodes.length} 件`;
+    }
+    if (this.trayDupBadge) {
+      this.trayDupBadge.style.display = dupCodes.length > 0 ? 'inline-flex' : 'none';
+      this.trayDupBadge.textContent = `登録済 ${dupCodes.length} 件`;
+    }
+    if (this.btnCommitScannerBatch) {
+      this.btnCommitScannerBatch.disabled = newCodes.length === 0;
+      this.btnCommitScannerBatch.textContent = newCodes.length > 0
+        ? `✨ ストックした ${newCodes.length} 件を一括登録`
+        : '新規登録対象がありません (0件)';
+    }
+
+    this.scannerBatchTrayChips.innerHTML = this.scannerBatchStock.map(code => {
+      const isDup = existingSet.has(code);
+      return `
+        <span class="tray-chip ${isDup ? 'is-dup' : ''}" title="${isDup ? '既存登録済み（登録時スキップ）' : '新規登録対象'}">
+          <span>${this.escapeHtml(code)}</span>
+          <button type="button" class="tray-chip-remove" data-code="${this.escapeHtml(code)}" aria-label="${this.escapeHtml(code)} を除外">✕</button>
+        </span>
+      `;
+    }).join('');
+
+    this.scannerBatchTrayChips.querySelectorAll('.tray-chip-remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetCode = btn.dataset.code;
+        this.scannerBatchStock = this.scannerBatchStock.filter(c => c !== targetCode);
+        this.renderScannerBatchTray();
+      });
+    });
+  }
+
+  /**
+   * 検出ストックの新規シリアルを一括登録して一覧へ反映
+   */
+  commitScannerBatchStock() {
+    if (this.scannerBatchStock.length === 0) return;
+    const activeCampId = Storage.getActiveCampaignId();
+    const note = this.inputScannerBatchNote ? this.inputScannerBatchNote.value.trim() : '';
+
+    const res = Storage.batchAdd(this.scannerBatchStock, activeCampId, note);
+    if (res.addedCount > 0) {
+      this.scannerBatchStock = [];
+      if (this.inputScannerBatchNote) this.inputScannerBatchNote.value = '';
+      this.renderScannerBatchTray();
+      this.renderList();
+      this.showToast(`🎉 ${res.addedCount} 件のシリアルを一括登録しました！`);
+      this.switchTab('viewList');
+    } else {
+      this.showToast('⚠️ すべて登録済みのため新規追加はありませんでした');
+    }
   }
 
   /**

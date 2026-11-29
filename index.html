@@ -83,10 +83,22 @@
   <main class="app-container">
 
     <!-- ========================================== -->
-    <!-- View 1: Scanner (Camera / File) -->
+    <!-- View 1: Scanner (Batch-First / Single) -->
     <!-- ========================================== -->
     <section id="viewScanner" class="view-panel">
       <div class="scanner-card">
+
+        <!-- Scan Mode Switcher Tabs (Batch-First) -->
+        <div class="scan-mode-bar">
+          <div class="scan-mode-tabs" role="tablist" aria-label="スキャンモード切替">
+            <button type="button" id="btnScanModeBatch" class="scan-mode-tab active" role="tab" aria-selected="true" data-mode="batch">
+              📸 複数枚一括（推奨）
+            </button>
+            <button type="button" id="btnScanModeSingle" class="scan-mode-tab" role="tab" aria-selected="false" data-mode="single">
+              🎯 1枚ずつ
+            </button>
+          </div>
+        </div>
         
         <!-- Viewfinder Box -->
         <div class="viewfinder-wrapper" id="viewfinderWrapper">
@@ -106,8 +118,28 @@
             </button>
           </div>
 
-          <!-- Guide Overlay Frame -->
-          <div class="viewfinder-overlay">
+          <!-- Wide Grid Overlay (Batch Mode Default) -->
+          <div class="batch-grid-overlay" id="batchGridOverlay">
+            <div class="batch-grid-frame">
+              <div class="corner corner-tl"></div>
+              <div class="corner corner-tr"></div>
+              <div class="corner corner-bl"></div>
+              <div class="corner corner-br"></div>
+              <div class="batch-grid-lines"></div>
+            </div>
+            <div class="target-guide-text">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+              </svg>
+              机に並べた応募券全体（5〜20枚）を収めて撮影してください
+            </div>
+          </div>
+
+          <!-- Single-Ticket Guide Overlay Frame (Single Mode) -->
+          <div class="viewfinder-overlay" id="singleTargetOverlay" style="display:none;">
             <div class="target-box" id="cropTargetBox">
               <div class="corner corner-tl"></div>
               <div class="corner corner-tr"></div>
@@ -136,69 +168,135 @@
               券面下部の四角い【シリアルナンバー枠】を合わせてください
             </div>
           </div>
+
+          <!-- Viewfinder Loading Overlay (Batch OCR Processing) -->
+          <div class="viewfinder-loading-overlay" id="scannerBatchLoading" style="display:none;">
+            <div class="batch-spinner"></div>
+            <div id="scannerBatchLoadingTitle" style="font-weight:700; font-size:0.9rem; color:#FFFFFF;">複数枚のシリアルを一括解析中...</div>
+            <div id="scannerBatchLoadingDesc" style="font-size:0.75rem; color:#BAE6FD; margin-top:4px;">しばらくお待ちください</div>
+          </div>
         </div>
 
         <!-- Scanner Controls Area -->
         <div class="scanner-controls">
 
-          <!-- Continuous Scan Toggle (Batch Mode) -->
-          <div class="mode-toggle-group">
-            <div class="toggle-label">
-              <div class="toggle-title">
-                連続スキャン（まとめ打ち）
-              </div>
-              <div class="toggle-desc">読み取り後、確認なしで次々と自動ストック</div>
+          <!-- ================================== -->
+          <!-- Mode A: Multi-Ticket Batch Controls (Default) -->
+          <!-- ================================== -->
+          <div id="batchScannerControls" class="scanner-mode-panel">
+            <!-- Compact Gemini Key Hint (shown only when API key is unset) -->
+            <div id="scannerBatchGeminiHint" class="scanner-gemini-hint" style="display:none;">
+              <span>✨ <strong>Gemini APIキー</strong>を設定すると並べた10〜20枚を超高精度に一括読取できます</span>
+              <button type="button" id="btnScannerHintOpenSettings" class="mini-text-btn" style="white-space:nowrap;">設定を開く ↗</button>
             </div>
-            <label class="switch">
-              <input type="checkbox" id="checkContinuous" aria-label="連続スキャン（まとめ打ち）">
-              <span class="slider"></span>
-            </label>
+
+            <!-- Hidden file inputs for batch fallback camera & multi-photo album -->
+            <input type="file" id="fileBatchScanCameraFallback" accept="image/*" capture="environment" style="display:none;">
+            <input type="file" id="fileBatchScanPhotos" accept="image/*" multiple style="display:none;">
+
+            <!-- Primary Batch Action Grid -->
+            <div class="action-grid">
+              <button type="button" id="btnBatchCaptureCamera" class="btn-primary">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                並べた複数枚を一括撮影・解析
+              </button>
+
+              <button type="button" id="btnBatchPickPhotos" class="btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+                写真から一括読取
+              </button>
+
+              <button type="button" id="btnBatchGoTextImport" class="btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                テキスト貼付 / 手動
+              </button>
+            </div>
+
+            <!-- In-Scanner Detected Stock Tray -->
+            <div id="scannerBatchTray" class="scanner-batch-tray" style="display:none;">
+              <div class="tray-header">
+                <div class="tray-title">
+                  <span>📦 検出ストック</span>
+                  <span id="trayCountBadge" class="tray-count-pill">新規 0 件</span>
+                  <span id="trayDupBadge" class="tray-dup-pill" style="display:none;">重複 0 件</span>
+                </div>
+                <button type="button" id="btnClearScannerBatch" class="mini-text-btn" style="color:#DC2626;">クリア</button>
+              </div>
+              <div id="scannerBatchTrayChips" class="tray-chips-list"></div>
+              <div class="tray-footer">
+                <input type="text" id="inputScannerBatchNote" class="form-input" aria-label="一括登録メモ（任意）" style="font-size:0.8rem; padding:8px 10px;" placeholder="メモ（任意・例: オンラインミート＆グリート）">
+                <button type="button" id="btnCommitScannerBatch" class="btn-primary" style="padding:11px 16px; font-size:0.92rem;">
+                  ✨ ストックした 0 件を一括登録
+                </button>
+              </div>
+              <div class="tray-hint">※ 続けて次の10枚を撮影すると自動でストックに追加されます（各チップの✕で個別除外可）</div>
+            </div>
           </div>
 
-          <!-- Action Buttons -->
-          <div class="action-grid">
-            <button id="btnCaptureOCR" class="btn-primary">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19 4h-3.17L14.4 2H9.6L8.17 4H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"/>
-              </svg>
-              シリアルを撮影・読み取る (OCR)
-            </button>
+          <!-- ================================== -->
+          <!-- Mode B: Single-Ticket Controls (Secondary) -->
+          <!-- ================================== -->
+          <div id="singleScannerControls" class="scanner-mode-panel" style="display:none;">
+            <!-- Continuous Scan Toggle (Batch Mode) -->
+            <div class="mode-toggle-group">
+              <div class="toggle-label">
+                <div class="toggle-title">
+                  連続スキャン（まとめ打ち）
+                </div>
+                <div class="toggle-desc">読み取り後、確認なしで次々と自動ストック</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="checkContinuous" aria-label="連続スキャン（まとめ打ち）">
+                <span class="slider"></span>
+              </label>
+            </div>
 
-            <!-- File Upload alternative -->
-            <label for="fileImageUpload" class="btn-secondary">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <polyline points="21 15 16 10 5 21"/>
-              </svg>
-              アルバム写真から選択
-              <input type="file" id="fileImageUpload" accept="image/*" style="display:none;">
-            </label>
+            <!-- Action Buttons -->
+            <div class="action-grid">
+              <button id="btnCaptureOCR" class="btn-primary">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19 4h-3.17L14.4 2H9.6L8.17 4H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"/>
+                </svg>
+                1枚を撮影・読み取る (OCR)
+              </button>
 
-            <!-- Manual Serial Input button -->
-            <button id="btnManualInput" class="btn-secondary">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-              </svg>
-              手動で入力
-            </button>
+              <!-- File Upload alternative -->
+              <label for="fileImageUpload" class="btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+                アルバム写真から選択
+                <input type="file" id="fileImageUpload" accept="image/*" style="display:none;">
+              </label>
 
-            <!-- Batch OCR Shortcut for Multiple Tickets -->
-            <button type="button" id="btnScannerGoBatchCamera" class="btn-secondary scanner-batch-shortcut" style="grid-column: 1 / -1; border-color: #6EE7B7; background: #ECFDF5; color: #047857;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-              机に並べて一括撮影・OCR登録（複数枚まとめ読取）
-            </button>
+              <!-- Manual Serial Input button -->
+              <button id="btnManualInput" class="btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                手動で入力
+              </button>
+            </div>
           </div>
 
           <!-- Status Pill -->
           <div class="status-pill">
             <span class="status-dot pulsing" id="statusDot"></span>
-            <span id="statusMessage">カメラ準備完了（QRコードは自動検知）</span>
+            <span id="statusMessage">カメラ準備完了（複数枚を並べて一括撮影できます）</span>
           </div>
 
           <!-- HTTP Camera Restriction Helper Banner (Visible on mobile HTTP) -->
@@ -209,12 +307,12 @@
                 <line x1="12" y1="9" x2="12" y2="13"></line>
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
               </svg>
-              <span>Androidでカメラが起動しない場合</span>
+              <span>Androidでライブカメラが起動しない場合</span>
             </div>
             <div style="color: #78350F; font-size: 0.76rem;">
-              非HTTPS環境（http://）ではブラウザのセキュリティ制限によりカメラがブロックされます。<br>
-              <strong>①</strong> 上記の「<strong>アルバム写真から選択</strong>」を押すと標準カメラが直接起動します。<br>
-              <strong>②</strong> または Chromeで <code>chrome://flags</code> を開き <code>Insecure origins treated as secure</code> にこのIPを登録するとカメラが許可されます。
+              非HTTPS環境（http://）ではブラウザ制限によりライブカメラがブロックされます。<br>
+              <strong>①</strong> 上記の「<strong>並べた複数枚を一括撮影・解析</strong>」を押すと標準カメラが起動してそのまま解析できます。<br>
+              <strong>②</strong> または「<strong>写真から一括読取</strong>」で撮影済み写真をまとめて選べます。
             </div>
           </div>
 
