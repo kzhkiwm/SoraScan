@@ -1089,17 +1089,26 @@ class SoraScanApp {
             this.showToast('⚠️ 登録されている応募URLが無効または安全ではありません');
             return;
           }
-          navigator.clipboard.writeText(item.serial).then(() => {
-            this.showToast(`📋 ${formattedSerial} をコピーし、公式応募サイトを開きます`);
-            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          // モバイルのポップアップブロック回避のためユーザー操作内で同期オープン
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          this.copyTextSafe(item.serial).then((copied) => {
+            if (copied) {
+              this.showToast(`📋 ${formattedSerial} をコピーし、公式応募サイトを開きました`);
+            } else {
+              this.showToast(`🌐 公式応募サイトを開きました（コピーは手動で行ってください）`);
+            }
           });
         });
       }
 
       // コピーボタン
       card.querySelector('.btn-card-copy').addEventListener('click', () => {
-        navigator.clipboard.writeText(item.serial).then(() => {
-          this.showToast(`📋 ${formattedSerial} をコピーしました！`);
+        this.copyTextSafe(item.serial).then((copied) => {
+          if (copied) {
+            this.showToast(`📋 ${formattedSerial} をコピーしました！`);
+          } else {
+            this.showToast('⚠️ クリップボードへのコピーに失敗しました');
+          }
         });
       });
 
@@ -2083,6 +2092,36 @@ class SoraScanApp {
     setTimeout(() => {
       if (toast.parentNode) toast.parentNode.removeChild(toast);
     }, 3000);
+  }
+
+  /**
+   * クリップボードへの安全なコピー（非HTTPS・権限拒否時のフォールバック付き）
+   * @param {string} text
+   * @returns {Promise<boolean>}
+   */
+  async copyTextSafe(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {
+      // フォールバックへ
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
   }
 
   escapeHtml(str) {

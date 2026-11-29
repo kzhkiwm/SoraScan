@@ -217,6 +217,10 @@ export class BookmarkletEngine {
   const bar = document.createElement('div');
   bar.id = 'sorascan-floating-bar';
 
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function render() {
     const total = serialsQueue.length;
     const remaining = total - currentIndex;
@@ -251,7 +255,7 @@ export class BookmarkletEngine {
         <div class="ss-title-row">
           <span>☀️ SoraScan</span>
           <span class="ss-count-badge">残 \${remaining} / 計 \${total} 件</span>
-          <span style="font-size:0.7rem; color:#94a3b8; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">\${campTitle}</span>
+          <span style="font-size:0.7rem; color:#94a3b8; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">\${escapeHtml(campTitle)}</span>
         </div>
         <div class="ss-controls-top">
           <button class="ss-icon-btn" id="ss-btn-minimize" title="最小化">_</button>
