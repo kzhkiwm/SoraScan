@@ -828,9 +828,9 @@ class SoraScanApp {
     const counter = document.getElementById('modalCharCounter');
     if (counter) {
       if (clean.length === 14) {
-        counter.innerHTML = `<span style="color:#10B981;">✓ 14 / 14文字（日向坂46正規仕様）</span>`;
+        counter.innerHTML = `<span style="color:#059669;">✓ 14 / 14文字（日向坂46正規仕様）</span>`;
       } else {
-        counter.innerHTML = `<span style="color:#F59E0B;">文字数: ${clean.length} / 14文字</span>`;
+        counter.innerHTML = `<span style="color:#D97706;">文字数: ${clean.length} / 14文字</span>`;
       }
     }
 
@@ -1040,7 +1040,7 @@ class SoraScanApp {
         <div class="serial-info">
           <div class="serial-code-text">${formattedSerial}</div>
           <div class="serial-meta">
-            ${campTitle ? `<span style="background:rgba(124,199,232,0.15); color:var(--sky-blue); font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">${this.escapeHtml(campTitle)}</span>` : ''}
+            ${campTitle ? `<span style="background:var(--sky-blue-soft); color:var(--sky-blue-text); font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">${this.escapeHtml(campTitle)}</span>` : ''}
             ${item.type ? `<span class="type-tag">${this.escapeHtml(item.type)}</span>` : ''}
             <span class="status-badge ${isUsed ? 'used' : 'unused'}">${isUsed ? '応募済' : '未応募'}</span>
             <span>${new Date(item.createdAt).toLocaleDateString('ja-JP')}</span>

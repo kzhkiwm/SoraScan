@@ -91,7 +91,7 @@ python -m http.server 5173
 
 ## 5. コーディング・デザイン・コミット規約
 
-- **デザインシステム**: 日向坂46 空色（`--sky-blue: #7CC7E8`）、おひさま（`--sun-yellow: #FFCE54`）、ダークグラスモーフィズム（`--navy-darkest: #070D18` + `backdrop-filter`）、モバイルファースト。ハードコード色は避け `css/style.css` の `:root` トークンを使う。
+- **デザインシステム**: 日向坂46 空色（`--sky-blue: #7CC7E8` / `--sky-blue-deep: #0B6EBA`）、おひさま（`--sun-yellow: #FFCE54`）、明るくクリアな空色ライトデザイン（`--sky-blue-pale: #F0F8FF` 背景 + 純白カード `#FFFFFF`）、モバイルファースト。ハードコード色は避け `css/style.css` の `:root` トークンを使う。
 - **XSS 対策**: ユーザー入力や OCR テキストを `innerHTML` に展開する際は必ず `this.escapeHtml()` を通すこと。
 - **ファイル追加時の PWA 対応**: 新しい JS/CSS/アセットをアプリ本体に追加した場合は、`sw.js` の `ASSETS_TO_CACHE` 更新と `CACHE_NAME` のバンプ要否を確認すること。
 - **コミットメッセージ**: 日本語 Conventional Commits を使用（例: `feat(ocr): ...`, `fix(bookmarklet): ...`, `docs: ...`）。
