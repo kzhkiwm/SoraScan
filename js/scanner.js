@@ -500,10 +500,6 @@ JSONフォーマット例:
       console.warn('Local title OCR failed:', ocrErr);
     }
 
-    if (!detectedUrl) {
-      detectedUrl = 'https://ticket.fortunemeets.app/hinatazaka46/18th';
-    }
-
     this.onStatusChange({ status: 'done', message: '作品情報の解析が完了しました' });
     if (detectedTitle || detectedUrl) {
       this.triggerSuccessEffect();
@@ -521,11 +517,11 @@ JSONフォーマット例:
     }
 
     return {
-      title: detectedTitle || '日向坂46 18thシングル『イチャイチャ虫』',
-      shortTitle: shortTitle || '18th「イチャイチャ虫」',
+      title: detectedTitle || '',
+      shortTitle: shortTitle || '',
       serialSuffix: serialSuffix,
-      applyUrl: detectedUrl || 'https://ticket.fortunemeets.app/hinatazaka46/18th',
-      period: detectedPeriod || '2026/09/30 10:00 〜 2026/11/30 23:59',
+      applyUrl: detectedUrl || '',
+      period: detectedPeriod || '',
       serial: detectedSerial || null
     };
   }

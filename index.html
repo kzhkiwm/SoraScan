@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#7CC7E8">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="日向坂46のCD封入スペシャル抽選応募シリアルナンバーを撮影・OCR抽出して管理・登録するWebアプリ">
@@ -149,7 +150,7 @@
               <div class="toggle-desc">読み取り後、確認なしで次々と自動ストック</div>
             </div>
             <label class="switch">
-              <input type="checkbox" id="checkContinuous">
+              <input type="checkbox" id="checkContinuous" aria-label="連続スキャン（まとめ打ち）">
               <span class="slider"></span>
             </label>
           </div>
@@ -300,7 +301,7 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="search" id="searchInput" class="search-input" placeholder="シリアル番号やメモを検索...">
+          <input type="search" id="searchInput" class="search-input" aria-label="シリアル番号やメモを検索" placeholder="シリアル番号やメモを検索...">
         </div>
 
         <div class="filter-pills">
@@ -411,7 +412,7 @@
 
         <!-- Serial Display / Direct Editable Input -->
         <div class="serial-result-display">
-          <input type="text" id="modalSerialInput" class="serial-result-input" spellcheck="false" autocomplete="off" placeholder="英数14文字（ハイフンなし）" maxlength="18">
+          <input type="text" id="modalSerialInput" class="serial-result-input" aria-label="シリアルナンバー" spellcheck="false" autocomplete="off" placeholder="英数14文字（ハイフンなし）" maxlength="18">
           <div id="modalCharCounter" style="margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: var(--sky-blue);">
             文字数: 0 / 14文字
           </div>
@@ -498,7 +499,7 @@
             <div class="toggle-desc">スキャン成功時にチャイム音を再生</div>
           </div>
           <label class="switch">
-            <input type="checkbox" id="checkSoundEnabled" checked>
+            <input type="checkbox" id="checkSoundEnabled" aria-label="読み取り成功音" checked>
             <span class="slider"></span>
           </label>
         </div>
@@ -509,7 +510,7 @@
             <div class="toggle-desc">読み取り時にスマホを振動（Android等）</div>
           </div>
           <label class="switch">
-            <input type="checkbox" id="checkVibrationEnabled" checked>
+            <input type="checkbox" id="checkVibrationEnabled" aria-label="触感バイブレーション" checked>
             <span class="slider"></span>
           </label>
         </div>
@@ -517,7 +518,7 @@
         <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0;">
 
         <!-- Gemini AI Ultra-precision Mode -->
-        <div class="form-group">
+        <form class="form-group" onsubmit="return false;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <label class="form-label" for="inputGeminiApiKey" style="color:var(--sky-blue-deep); font-weight:700;">
               ✨ Gemini AI 超高精度認識（推奨）
@@ -526,11 +527,11 @@
               APIキー無料取得 ↗
             </a>
           </div>
-          <input type="password" id="inputGeminiApiKey" class="form-input" placeholder="AIzaSy... (設定するとAI認識が最優先されます)">
+          <input type="password" id="inputGeminiApiKey" class="form-input" autocomplete="off" placeholder="AIzaSy... (設定するとAI認識が最優先されます)">
           <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
             ※設定すると、Googleの最新マルチモーダルAIが影・斜め・0/Oの誤読なく100%ピンポイントでシリアルを抽出します（空欄時は端末内OCRが動作）。
           </div>
-        </div>
+        </form>
 
         <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0;">
 
@@ -692,7 +693,7 @@
               <div class="toggle-desc">新規スキャン時の保存先として選択します</div>
             </div>
             <label class="switch">
-              <input type="checkbox" id="checkCampaignSetActive" checked>
+              <input type="checkbox" id="checkCampaignSetActive" aria-label="現在スキャンする対象作品にする" checked>
               <span class="slider"></span>
             </label>
           </div>
@@ -843,7 +844,7 @@
               <span style="font-size:0.78rem; font-weight:700; color:var(--sky-blue-deep);">完了シリアルの応募済反映</span>
               <button type="button" id="btnSyncFromClipboard" class="mini-text-btn">📋 クリップボードから貼付</button>
             </div>
-            <textarea id="textAppliedSerialsSync" class="form-textarea" rows="2" placeholder="超軽量版コードコピー時に対象10件が自動追加されます（手動貼付も可能）" style="font-size:0.75rem; font-family:monospace;"></textarea>
+            <textarea id="textAppliedSerialsSync" class="form-textarea" rows="2" aria-label="完了シリアルの応募済反映" placeholder="超軽量版コードコピー時に対象10件が自動追加されます（手動貼付も可能）" style="font-size:0.75rem; font-family:monospace;"></textarea>
             <button id="btnApplySyncSerials" class="btn-secondary" style="width:100%; margin-top:6px; font-size:0.82rem; padding:9px; font-weight:700;">
               ✓ 対象シリアルを「応募済」に更新
             </button>
@@ -932,10 +933,10 @@
             </div>
             <button type="button" id="btnDismissGeminiBanner" style="background:none; border:none; color:#64748B; font-size:0.8rem; cursor:pointer;">✕</button>
           </div>
-          <div style="display:flex; gap:6px; margin-top:8px;">
-            <input type="password" id="inputBatchQuickGeminiKey" class="form-input" style="font-size:0.78rem; padding:6px 10px;" placeholder="AIzaSy... (Gemini APIキーを貼り付け)">
+          <form style="display:flex; gap:6px; margin-top:8px;" onsubmit="return false;">
+            <input type="password" id="inputBatchQuickGeminiKey" class="form-input" aria-label="Gemini APIキー" autocomplete="off" style="font-size:0.78rem; padding:6px 10px;" placeholder="AIzaSy... (Gemini APIキーを貼り付け)">
             <button type="button" id="btnSaveBatchQuickGeminiKey" class="btn-primary" style="padding:6px 12px; font-size:0.75rem; white-space:nowrap;">保存</button>
-          </div>
+          </form>
         </div>
 
         <!-- Target Campaign Selector & Suffix Info -->

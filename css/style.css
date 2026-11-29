@@ -1925,6 +1925,12 @@ input:checked + .slider:before {
   opacity: 0.8;
 }
 
+.batch-chip.chip-invalid {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+}
+
 /* Multi-Serial Photo OCR Styles */
 .batch-ocr-btn {
   background: #ECFDF5;

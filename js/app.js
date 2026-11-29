@@ -1925,22 +1925,36 @@ class SoraScanApp {
         : '一括登録を実行 (0件)';
     }
 
-    // プレビューチップの描画 (上位20件)
+    // プレビューチップの描画 (上位20件 + 除外サンプル上位5件)
     const previewList = [
-      ...result.newSerials.map(s => ({ code: s.serial, isNew: true })),
-      ...result.existingSerials.map(s => ({ code: s.serial, isNew: false }))
+      ...result.newSerials.map(s => ({ code: s.serial, kind: 'new' })),
+      ...result.existingSerials.map(s => ({ code: s.serial, kind: 'dup' }))
     ];
+    const invalidList = (result.invalidSamples || []).map(item => ({
+      code: item.clean || item.token,
+      kind: 'invalid',
+      reason: item.reason === 'suffix_mismatch' ? '末尾不一致' : '桁/文字不正'
+    }));
 
-    if (previewList.length > 0) {
+    if (previewList.length > 0 || invalidList.length > 0) {
       this.batchPreviewWrapper.style.display = 'block';
       const maxDisplay = 20;
       const displayItems = previewList.slice(0, maxDisplay);
-      this.batchPreviewChips.innerHTML = displayItems.map(item => `
-        <span class="batch-chip ${item.isNew ? 'chip-new' : 'chip-dup'}" title="${item.isNew ? '新規登録' : '既存登録済み(スキップ)'}">
+      const validHtml = displayItems.map(item => `
+        <span class="batch-chip ${item.kind === 'new' ? 'chip-new' : 'chip-dup'}" title="${item.kind === 'new' ? '新規登録' : '既存登録済み(スキップ)'}">
           ${this.escapeHtml(Storage.formatSerialForDisplay(item.code))}
-          <span style="font-size:0.65rem; opacity:0.8;">(${item.isNew ? '新規' : '登録済'})</span>
+          <span style="font-size:0.65rem; opacity:0.8;">(${item.kind === 'new' ? '新規' : '登録済'})</span>
         </span>
       `).join('') + (previewList.length > maxDisplay ? `<span style="font-size:0.75rem; color:var(--text-muted); align-self:center;">...他 ${previewList.length - maxDisplay} 件</span>` : '');
+
+      const invalidHtml = invalidList.map(item => `
+        <span class="batch-chip chip-invalid" title="除外: ${item.reason}">
+          ${this.escapeHtml(item.code)}
+          <span style="font-size:0.65rem; opacity:0.85;">(${item.reason})</span>
+        </span>
+      `).join('') + (result.invalidCount > invalidList.length ? `<span style="font-size:0.72rem; color:#B91C1C; align-self:center;">...他除外 ${result.invalidCount - invalidList.length} 件</span>` : '');
+
+      this.batchPreviewChips.innerHTML = validHtml + invalidHtml;
     } else {
       this.batchPreviewWrapper.style.display = 'none';
       this.batchPreviewChips.innerHTML = '';
