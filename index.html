@@ -44,6 +44,14 @@
       </div>
     </div>
     <div class="header-actions">
+      <button id="btnOpenUsageGuide" class="header-guide-btn" aria-label="使い方ガイド" title="使い方ガイド（応募サイト登録〜応募完了まで）">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>使い方</span>
+      </button>
       <button id="btnOpenSettings" class="icon-btn" aria-label="設定" title="設定・バックアップ">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"></circle>
@@ -453,6 +461,11 @@
           </button>
           <button id="btnEmptyGoBatchImport" class="btn-secondary" style="max-width: 170px; font-size: 0.9rem;">
             📥 シリアル一括登録
+          </button>
+        </div>
+        <div style="margin-top: 12px;">
+          <button type="button" id="btnEmptyOpenGuide" class="empty-guide-link-btn">
+            📖 はじめての使い方ガイド（サイト登録〜応募までの3ステップ）
           </button>
         </div>
       </div>
@@ -1173,6 +1186,307 @@
         <button id="btnExecuteBatchImport" class="btn-primary" disabled style="padding: 10px 20px;">
           一括登録を実行 (0件)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- Modal: Interactive 3-Step Usage Guide -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="modalUsageGuide">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sky-blue-vivid)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          <span>SoraScan 使い方ガイド</span>
+        </div>
+        <button class="icon-btn" id="btnCloseUsageGuideModal" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="modal-body usage-guide-body">
+        <!-- Overall 3-Step Flow Banner -->
+        <div class="usage-flow-banner">
+          <div class="usage-flow-chip">① 応募サイト登録</div>
+          <span class="usage-flow-arrow">➔</span>
+          <div class="usage-flow-chip">② シリアル読取</div>
+          <span class="usage-flow-arrow">➔</span>
+          <div class="usage-flow-chip">③ 応募サイトに入力</div>
+        </div>
+
+        <!-- Step Switcher Tabs -->
+        <div class="usage-guide-tabs" role="tablist" aria-label="使い方ステップ切替">
+          <button type="button" class="usage-tab-btn active" role="tab" aria-selected="true" data-guide-panel="guidePanelStep1">
+            ① サイト登録
+          </button>
+          <button type="button" class="usage-tab-btn" role="tab" aria-selected="false" data-guide-panel="guidePanelStep2">
+            ② シリアル読取
+          </button>
+          <button type="button" class="usage-tab-btn" role="tab" aria-selected="false" data-guide-panel="guidePanelStep3">
+            ③ 応募する
+          </button>
+          <button type="button" class="usage-tab-btn" role="tab" aria-selected="false" data-guide-panel="guidePanelTips">
+            💡 コツ・Q&amp;A
+          </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- Guide Panel 1: Register Campaign & Site -->
+        <!-- ========================================== -->
+        <div class="usage-guide-panel active" id="guidePanelStep1" role="tabpanel">
+          <div class="usage-step-hero">
+            <span class="usage-step-badge">STEP 1</span>
+            <h3 class="usage-step-heading">💿 作品と応募サイトを登録・選択する</h3>
+            <p class="usage-step-lead">
+              シングル・アルバムごとに異なる応募特設サイト（forTUNE meets 等）と、シリアル末尾の共通2文字をセットします。
+            </p>
+          </div>
+
+          <div class="usage-card-list">
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span class="usage-num">1</span>
+                <span>登録済みの作品なら「対象作品」を選ぶだけ</span>
+              </div>
+              <p class="usage-item-desc">
+                画面上部の <strong>「対象作品」バー</strong> から応募したいシングル・アルバムを選択します（最新シングルは初期登録済みです）。
+              </p>
+            </div>
+
+            <div class="usage-item-card usage-item-highlight">
+              <div class="usage-item-title">
+                <span class="usage-num">2</span>
+                <span>新シングル追加は「📸 券面から自動読取」が最速！</span>
+              </div>
+              <p class="usage-item-desc">
+                新しいCDが発売されたら、画面上部の <strong>「＋ 作品登録」</strong> を押し、<strong>「カメラ映像から自動読取」</strong> または <strong>「写真から自動読取」</strong> で応募券の全体（上部タイトル〜右下QRまで）を読み込ませてください。
+              </p>
+              <ul class="usage-bullet-list">
+                <li><strong>作品名</strong>：券面上部の黒帯タイトルから自動抽出</li>
+                <li><strong>公式応募サイトURL</strong>：右下のQRコードから自動取得</li>
+                <li><strong>シリアル末尾2文字（例: TN）</strong>：券面シリアルから自動推定</li>
+              </ul>
+              <p class="usage-item-desc" style="margin-top:6px;">
+                内容を確認して <strong>「作品を保存・登録」</strong> を押せば準備完了です（もちろん手動入力・後から編集も可能です）。
+              </p>
+            </div>
+
+            <div class="usage-tip-callout">
+              <strong>💡 なぜ「末尾2文字」を設定するの？</strong><br>
+              日向坂46の封入シリアル（14桁）は、同じ作品なら末尾2文字がすべて共通（例: <code>TN</code>）です。これを登録しておくと、カメラ読取時の<strong>誤読自動補正や一括チェックの精度が劇的にアップ</strong>します！
+            </div>
+          </div>
+
+          <div class="usage-panel-actions">
+            <button type="button" id="btnGuideOpenCampaigns" class="btn-primary">
+              💿 作品・応募サイトの登録画面を開く
+            </button>
+            <button type="button" class="btn-secondary usage-next-btn" data-guide-goto="guidePanelStep2">
+              次へ：② シリアル番号を読み取る →
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- Guide Panel 2: Scan / Import Serials -->
+        <!-- ========================================== -->
+        <div class="usage-guide-panel" id="guidePanelStep2" role="tabpanel" style="display:none;">
+          <div class="usage-step-hero">
+            <span class="usage-step-badge">STEP 2</span>
+            <h3 class="usage-step-heading">📸 シリアル番号を読み取る</h3>
+            <p class="usage-step-lead">
+              手元のCD枚数に合わせて、一番ラクな方法で14桁シリアルを取り込みます。二重読取はすべて自動ブロックされます。
+            </p>
+          </div>
+
+          <div class="usage-card-list">
+            <div class="usage-item-card usage-item-highlight">
+              <div class="usage-item-title">
+                <span class="usage-tag-rec">超おすすめ</span>
+                <span>A. 5〜20枚以上：机に並べて「複数枚一括スキャン」</span>
+              </div>
+              <ol class="usage-ol">
+                <li>机の上に応募券を重ならないよう平らに並べます（1回あたり5〜20枚目安）。</li>
+                <li>下部メニュー <strong>「スキャン」</strong> → <strong>「📸 複数枚一括（推奨）」</strong> を開きます。</li>
+                <li><strong>「並べた複数枚を一括撮影・解析」</strong>（撮影済みなら「写真から一括読取」）を押します。</li>
+                <li>読み取れたコードが画面下の <strong>「📦 検出ストック」</strong> に貯まります。続けて次の10枚を撮影してどんどん追加できます。</li>
+                <li>最後に <strong>「✨ ストックした ○ 件を一括登録」</strong> を押せば一発で保存完了！</li>
+              </ol>
+              <div class="usage-sub-note">
+                ✨ <strong>さらに高精度にするには</strong>：右上の「設定（歯車）」から無料の <strong>Gemini APIキー</strong> を設定すると、AI（Gemini 3.5 Flash-Lite）が斜めや照明ムラにも負けず10〜20枚を一瞬で読み取ります（未設定でも端末内OCRが動作します）。
+              </div>
+            </div>
+
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span class="usage-num">B</span>
+                <span>1〜数枚ずつ：「🎯 1枚ずつ」モード（QR / OCR）</span>
+              </div>
+              <ul class="usage-bullet-list">
+                <li>スキャン画面上部で <strong>「🎯 1枚ずつ」</strong> に切り替えます。</li>
+                <li>シリアル自体はQRに入っていない券面でも、<strong>「1枚を撮影・読み取る (OCR)」</strong> で枠内の14桁を抽出します（シリアル入りQRの場合はかざすだけで自動検知）。</li>
+                <li>確認画面では <strong>「🎯 1文字ピンポイント反転」</strong> をタップするだけで <code>B⇄8</code>・<code>S⇄3</code>・<code>O⇄0</code> などの紛らわしい文字をワンタップ修正できます。</li>
+                <li>「連続スキャン（まとめ打ち）」をONにすると確認画面を省略してテンポよく連続蓄積できます。</li>
+              </ul>
+            </div>
+
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span class="usage-num">C</span>
+                <span>メモ帳や別ツールから：「📥 シリアル一括登録」</span>
+              </div>
+              <p class="usage-item-desc">
+                「シリアル一覧」の <strong>「📥 シリアル一括登録」</strong> から、改行やスペース区切りのテキストを貼り付けるだけで有効な14桁コードだけを自動抽出して登録できます。
+              </p>
+            </div>
+          </div>
+
+          <div class="usage-panel-actions">
+            <button type="button" id="btnGuideGoBatchScan" class="btn-primary">
+              📸 複数枚一括スキャン画面を開く
+            </button>
+            <div class="usage-panel-sub-actions">
+              <button type="button" id="btnGuideOpenGeminiSettings" class="btn-secondary" style="font-size:0.8rem; padding:9px 10px;">
+                ✨ Gemini API設定（任意）
+              </button>
+              <button type="button" id="btnGuideGoSimulator" class="btn-secondary" style="font-size:0.8rem; padding:9px 10px;">
+                🎫 模擬券でテスト体験
+              </button>
+            </div>
+            <button type="button" class="btn-secondary usage-next-btn" data-guide-goto="guidePanelStep3">
+              次へ：③ 応募サイトに登録する →
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- Guide Panel 3: Apply on Lottery Website -->
+        <!-- ========================================== -->
+        <div class="usage-guide-panel" id="guidePanelStep3" role="tabpanel" style="display:none;">
+          <div class="usage-step-hero">
+            <span class="usage-step-badge">STEP 3</span>
+            <h3 class="usage-step-heading">🚀 応募サイトに登録する</h3>
+            <p class="usage-step-lead">
+              貯めた「未応募」シリアルを公式応募サイト（forTUNE meets 等）へ流し込みます。枚数や端末に合わせて3つの方法から選べます。
+            </p>
+          </div>
+
+          <div class="usage-card-list">
+            <div class="usage-item-card usage-item-highlight">
+              <div class="usage-item-title">
+                <span class="usage-tag-rec">大量応募に最速</span>
+                <span>方法1：📱 ブックマークレットで最大10枠一括入力</span>
+              </div>
+              <p class="usage-item-desc">
+                forTUNE meets の「＋ 入力枠を追加（最大10枠）」を自動で押し、未応募シリアルを一瞬で埋め込む機能です。
+              </p>
+              <ol class="usage-ol">
+                <li>「シリアル一覧」の <strong>「🚀 応募サイトで自動登録」</strong> ボタンを押します。</li>
+                <li>
+                  お使いの端末に合わせてコードをコピーします：<br>
+                  ・<strong>Android (Chrome)</strong>：<code>⚡【超軽量】一括10件入力コード</code><br>
+                  ・<strong>iPhone (Safari) / PC</strong>：<code>📱 フル操作バー版コード</code>（または超軽量版）
+                </li>
+                <li>ブラウザで適当なページを一度ブックマーク保存し、「編集」から名前を <strong><code>ss</code></strong> などの短い名前に変え、<strong>URL欄をすべて消してコピーしたコードを貼り付け</strong>て保存します。</li>
+                <li><strong>公式応募サイトのシリアル登録画面</strong>（ログイン後）を開き、ブックマークを実行します。<br>
+                  <span style="font-size:0.74rem; color:var(--sky-blue-text);">※ Android Chrome はアドレスバーに <code>ss</code> と打つと候補に出る「★ ss」をタップするだけで発動します！</span>
+                </li>
+                <li>最大10枠にシリアルが自動入力されるので、応募サイトの <strong>「シリアルナンバー登録」</strong> ボタンを押して完了させます。</li>
+                <li>SoraScan に戻り、自動登録画面の下部にある <strong>「✓ 対象シリアルを『応募済』に更新」</strong> を押すと、使った10件がまとめて応募済になります（11件目以降を応募する時は再度②のコードコピー→ブックマークURL貼り替えを行います）。</li>
+              </ol>
+            </div>
+
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span class="usage-num">2</span>
+                <span>事前準備ゼロ：⚡ タブ復帰連動シーケンサー</span>
+              </div>
+              <p class="usage-item-desc">
+                ブックマーク登録すら不要なモードです。「🚀 応募サイトで自動登録」→ <strong>「⚡ タブ復帰連動シーケンサー」</strong> で開始すると、1件目を自動コピーして応募サイトを開きます。<br>
+                貼り付けて応募したあと、<strong>SoraScan のタブに戻るだけで自動的に「応募済」になり、次のシリアルがクリップボードに自動コピー</strong>されます！
+              </p>
+            </div>
+
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span class="usage-num">3</span>
+                <span>1〜3枚だけ応募：👆 カードから直行＆自動コピー</span>
+              </div>
+              <p class="usage-item-desc">
+                「シリアル一覧」の各カードにある <strong>「応募サイトへ」</strong> ボタンを押すと、シリアルを自動コピーしながら応募サイトが開きます。応募後はカード左側の丸ボタン（○）をタップして「応募済（✓）」に切り替えます。
+              </p>
+            </div>
+          </div>
+
+          <div class="usage-panel-actions">
+            <button type="button" id="btnGuideOpenAutoApply" class="btn-primary">
+              🚀 応募サイト自動登録アシスタントを開く
+            </button>
+            <a href="./mock-apply.html" target="_blank" rel="noopener noreferrer" class="btn-secondary usage-mock-link">
+              🧪 模擬応募サイト（安全な練習ページ）で試す ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- Guide Panel 4: Tips & Troubleshooting -->
+        <!-- ========================================== -->
+        <div class="usage-guide-panel" id="guidePanelTips" role="tabpanel" style="display:none;">
+          <div class="usage-step-hero">
+            <span class="usage-step-badge">TIPS &amp; FAQ</span>
+            <h3 class="usage-step-heading">💡 読み取りのコツ・よくある質問</h3>
+          </div>
+
+          <div class="usage-card-list">
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span>📸 カメラで一発で綺麗に読み取るコツは？</span>
+              </div>
+              <ul class="usage-bullet-list">
+                <li><strong>照明の白飛び・影を避ける</strong>：蛍光灯が文字に直接反射しないよう少し角度を調整し、スマホの影が落ちない明るい場所で撮影してください。</li>
+                <li><strong>少し間隔をあけて平らに並べる</strong>：複数枚一括撮影では、券同士が重ならないよう並べて真上からピントを合わせます。</li>
+                <li><strong>暗い場所ではライト点灯</strong>：カメラ画面右上の「⚡」ボタンでスマホのライトを点灯できます。</li>
+              </ul>
+            </div>
+
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span>🤖 アドレスバーに直接コードを貼っても動かない時は？</span>
+              </div>
+              <p class="usage-item-desc">
+                Chrome等のブラウザでは、セキュリティ仕様によりアドレスバーへ貼り付けた瞬間に先頭の <strong><code>javascript:</code></strong> が自動削除されます。<br>
+                ブックマークのURL欄に登録して呼び出す（一番確実）か、直接貼る場合は先頭に手動で <code>javascript:</code> と打ち直してからEnterを押してください。
+              </p>
+            </div>
+
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span>📱 Androidでライブカメラ映像が映らない時は？</span>
+              </div>
+              <p class="usage-item-desc">
+                自宅Wi-Fi等の非HTTPSアドレス（<code>http://192.168...</code>）で開いている場合、ブラウザ制限でライブ映像は停止しますが、そのまま <strong>「並べた複数枚を一括撮影・解析」</strong> または <strong>「写真から一括読取」</strong> を押せばスマホ標準カメラが起動し、問題なく高精度に解析できます。
+              </p>
+            </div>
+
+            <div class="usage-item-card">
+              <div class="usage-item-title">
+                <span>🔒 データの保存先とバックアップ方法は？</span>
+              </div>
+              <p class="usage-item-desc">
+                写真やシリアル番号は外部サーバーへ一切送信されず、お使いの端末のブラウザ内のみに保存されます。ブラウザの履歴・キャッシュ全消去や機種変更に備え、こまめに <strong>「CSV保存」</strong> または右上の設定から <strong>「バックアップ書き出し (JSON)」</strong> を行うと安心です。
+              </p>
+            </div>
+          </div>
+
+          <div class="usage-panel-actions">
+            <button type="button" id="btnGuideOpenSettings" class="btn-secondary">
+              ⚙️ 設定・バックアップ画面を開く
+            </button>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>
