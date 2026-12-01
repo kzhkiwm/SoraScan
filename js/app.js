@@ -243,6 +243,22 @@ class SoraScanApp {
     this.inputScannerBatchNote = document.getElementById('inputScannerBatchNote');
     this.btnCommitScannerBatch = document.getElementById('btnCommitScannerBatch');
 
+    // 使い方ガイドモーダル要素
+    this.modalUsageGuide = document.getElementById('modalUsageGuide');
+    this.btnOpenUsageGuide = document.getElementById('btnOpenUsageGuide');
+    this.btnEmptyOpenGuide = document.getElementById('btnEmptyOpenGuide');
+    this.btnCloseUsageGuideModal = document.getElementById('btnCloseUsageGuideModal');
+    this.usageGuideBody = this.modalUsageGuide ? this.modalUsageGuide.querySelector('.usage-guide-body') : null;
+    this.usageTabBtns = document.querySelectorAll('.usage-guide-tabs .usage-tab-btn');
+    this.usagePanels = document.querySelectorAll('.usage-guide-panel');
+    this.usageNextBtns = document.querySelectorAll('[data-guide-goto]');
+    this.btnGuideOpenCampaigns = document.getElementById('btnGuideOpenCampaigns');
+    this.btnGuideGoBatchScan = document.getElementById('btnGuideGoBatchScan');
+    this.btnGuideOpenGeminiSettings = document.getElementById('btnGuideOpenGeminiSettings');
+    this.btnGuideGoSimulator = document.getElementById('btnGuideGoSimulator');
+    this.btnGuideOpenAutoApply = document.getElementById('btnGuideOpenAutoApply');
+    this.btnGuideOpenSettings = document.getElementById('btnGuideOpenSettings');
+
     // トースト
     this.toastContainer = document.getElementById('toastContainer');
   }
@@ -670,12 +686,16 @@ class SoraScanApp {
       this.btnBatchDeleteSelected.addEventListener('click', () => this.deleteSelectedSerials());
     }
 
+    // 使い方ガイドのイベント初期化
+    this.initUsageGuide();
+
     // モーダルの背景クリック & Escapeキー閉じ対応
     const modalClosers = [
       { el: this.modalConfirm, close: () => this.closeConfirmModal() },
       { el: this.modalSettings, close: () => this.closeSettingsModal() },
       { el: this.modalCampaigns, close: () => this.closeCampaignsModal() },
       { el: this.modalAutoApply, close: () => this.closeAutoApplyModal() },
+      { el: this.modalUsageGuide, close: () => this.closeUsageGuideModal() },
       {
         el: this.modalBatchImport,
         close: () => {
@@ -1713,6 +1733,112 @@ class SoraScanApp {
 
   closeSettingsModal() {
     this.modalSettings.classList.remove('open');
+  }
+
+  /**
+   * 使い方ガイド（3ステップ案内モーダル）の初期化
+   */
+  initUsageGuide() {
+    if (this.btnOpenUsageGuide) {
+      this.btnOpenUsageGuide.addEventListener('click', () => this.openUsageGuideModal('guidePanelStep1'));
+    }
+    if (this.btnEmptyOpenGuide) {
+      this.btnEmptyOpenGuide.addEventListener('click', () => this.openUsageGuideModal('guidePanelStep1'));
+    }
+    if (this.btnCloseUsageGuideModal) {
+      this.btnCloseUsageGuideModal.addEventListener('click', () => this.closeUsageGuideModal());
+    }
+
+    if (this.usageTabBtns && this.usageTabBtns.length > 0) {
+      this.usageTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.guidePanel;
+          if (targetId) this.switchUsageGuidePanel(targetId);
+        });
+      });
+    }
+
+    if (this.usageNextBtns && this.usageNextBtns.length > 0) {
+      this.usageNextBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.guideGoto;
+          if (targetId) this.switchUsageGuidePanel(targetId);
+        });
+      });
+    }
+
+    // 各ステップからのダイレクトアクション
+    if (this.btnGuideOpenCampaigns) {
+      this.btnGuideOpenCampaigns.addEventListener('click', () => {
+        this.closeUsageGuideModal();
+        this.openCampaignsModal();
+      });
+    }
+    if (this.btnGuideGoBatchScan) {
+      this.btnGuideGoBatchScan.addEventListener('click', () => {
+        this.closeUsageGuideModal();
+        this.switchTab('viewScanner');
+        this.setScannerMode('batch');
+      });
+    }
+    if (this.btnGuideOpenGeminiSettings) {
+      this.btnGuideOpenGeminiSettings.addEventListener('click', () => {
+        this.closeUsageGuideModal();
+        this.openSettingsModal();
+        setTimeout(() => {
+          if (this.inputGeminiApiKey) this.inputGeminiApiKey.focus();
+        }, 150);
+      });
+    }
+    if (this.btnGuideGoSimulator) {
+      this.btnGuideGoSimulator.addEventListener('click', () => {
+        this.closeUsageGuideModal();
+        this.switchTab('viewSimulator');
+      });
+    }
+    if (this.btnGuideOpenAutoApply) {
+      this.btnGuideOpenAutoApply.addEventListener('click', () => {
+        this.closeUsageGuideModal();
+        this.openAutoApplyModal();
+      });
+    }
+    if (this.btnGuideOpenSettings) {
+      this.btnGuideOpenSettings.addEventListener('click', () => {
+        this.closeUsageGuideModal();
+        this.openSettingsModal();
+      });
+    }
+  }
+
+  openUsageGuideModal(initialPanelId = 'guidePanelStep1') {
+    if (!this.modalUsageGuide) return;
+    this.switchUsageGuidePanel(initialPanelId);
+    this.modalUsageGuide.classList.add('open');
+  }
+
+  closeUsageGuideModal() {
+    if (!this.modalUsageGuide) return;
+    this.modalUsageGuide.classList.remove('open');
+  }
+
+  switchUsageGuidePanel(panelId) {
+    if (this.usageTabBtns) {
+      this.usageTabBtns.forEach(btn => {
+        const isMatch = btn.dataset.guidePanel === panelId;
+        btn.classList.toggle('active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+    }
+    if (this.usagePanels) {
+      this.usagePanels.forEach(panel => {
+        const isMatch = panel.id === panelId;
+        panel.classList.toggle('active', isMatch);
+        panel.style.display = isMatch ? 'flex' : 'none';
+      });
+    }
+    if (this.usageGuideBody) {
+      this.usageGuideBody.scrollTop = 0;
+    }
   }
 
   /**

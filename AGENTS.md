@@ -42,7 +42,7 @@ python -m http.server 5173
 
 | パス | 役割 |
 | :--- | :--- |
-| `index.html` | 全画面 UI（初期表示 `viewList`・`viewScanner`・`viewSimulator` + 5つのモーダル）と CDN 読み込み |
+| `index.html` | 全画面 UI（初期表示 `viewList`・`viewScanner`・`viewSimulator` + 6つのモーダル）と CDN 読み込み |
 | `css/style.css` | 空色・おひさまカラーとダークグラスモーフィズムの単一スタイルシート |
 | `js/app.js` | `SoraScanApp` クラス。UI 状態・イベント・スキャン・一括登録・シーケンサーを統括 |
 | `js/scanner.js` | `ScannerEngine` クラス。カメラ制御・Canvas 前処理・Tesseract OCR・jsQR・Gemini Vision 一括解析 |
