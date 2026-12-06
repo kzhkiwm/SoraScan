@@ -142,7 +142,13 @@ UI 全体・イベントハンドラ・状態遷移を統括します（`DOMCont
 
 ## 5. テスト・検証ワークフロー
 
-自動テストフレームワーク（Jest / Vitest 等）は未導入のため、以下のブラウザ検証を組み合わせて確認します。
+Node.js 標準のゼロ依存テスト（`node --test`）とブラウザ検証を組み合わせて確認します。
+
+0. **自動ユニットテスト実行**:
+   ```bash
+   node --test tests/*.test.js
+   ```
+   - `Storage` 正規化・URL サニタイズ・一括パース・旧データマイグレーション、`serial-parser` サフィックス補正、`gemini-client` モデル定数/レスポンス抽出、`BookmarkletEngine` 超軽量版 1,000 文字未満制約を自動検証します。
 
 1. **ローカルサーバー起動**:
    ```bash
@@ -166,6 +172,6 @@ UI 全体・イベントハンドラ・状態遷移を統括します（`DOMCont
 
 AI エージェントが作業時に見落としやすい現状の注意点です：
 
-- **`sw.js` のキャッシュリスト差分**: 現在 `sw.js` の `ASSETS_TO_CACHE` には `js/bookmarklet.js` が含まれていません（Network-First 動作のためオンライン時は問題ありませんが、完全オフラインキャッシュ対応を触る際は追加を検討してください）。
-- **大規模単一ファイル**: `js/app.js`（約 2,100 行）と `css/style.css`（約 2,000 行）はサイズが大きいため、編集時は必ず該当セクション周辺のみを読み取って局所的に変更し、無関係な箇所を書き換えないようにしてください。
+- **`sw.js` のキャッシュリスト同期**: 新しい JS / CSS モジュールを追加した場合は、必ず `sw.js` の `ASSETS_TO_CACHE` に追加し、`CACHE_NAME` のバージョンを上げてください。
+- **モジュラー構成（非ビルド）**: `js/app.js` は `js/ui/*.js` へ、`js/scanner.js` は `js/ocr/*.js` へ、`css/style.css` は `css/tokens.css` / `views.css` / `modals.css` へ分割されています。変更時は該当モジュールのみを局所的に編集してください。
 - **`.gitignore` 対象ファイル**: `sample-ticket.jpg`, `debug-user-img.jpg`, `test-user-debug.html`, `compare-binarization.html`, `package.json`, `package-lock.json`, `*.htm`, `*_files/` はローカル専用で Git 管理外です。これらに依存するコードやリンクを本番機能へ混ぜないでください。

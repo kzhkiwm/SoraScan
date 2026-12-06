@@ -1,12 +1,27 @@
 // SoraScan Service Worker
-const CACHE_NAME = 'sorascan-cache-v8';
+const CACHE_NAME = 'sorascan-cache-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css',
+  './css/tokens.css',
+  './css/views.css',
+  './css/modals.css',
   './js/app.js',
+  './js/utils/dom.js',
+  './js/ui/list-view.js',
+  './js/ui/confirm-modal.js',
+  './js/ui/campaigns-modal.js',
+  './js/ui/scanner-view.js',
+  './js/ui/batch-import-modal.js',
+  './js/ui/auto-apply-modal.js',
+  './js/ui/settings-guide-sim.js',
   './js/storage.js',
+  './js/storage/serial-utils.js',
   './js/scanner.js',
+  './js/ocr/serial-parser.js',
+  './js/ocr/image-processor.js',
+  './js/ocr/gemini-client.js',
   './js/bookmarklet.js',
   './js/simulator.js',
   './icons/icon.svg',
