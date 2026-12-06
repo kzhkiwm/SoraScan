@@ -34,7 +34,7 @@ test('BookmarkletEngine.generateCode: 構文エラーなし・主要セレクタ
   const decoded = decodeURIComponent(code.replace(/^javascript:/, ''));
 
   assert.ok(decoded.includes('HTMLInputElement.prototype'));
-  assert.ok(decoded.includes('#inputSerial'));
+  assert.ok(decoded.includes('input[id^="inputSerial"]'));
   assert.ok(decoded.includes('枠を追加'));
   assert.ok(decoded.includes('TEST00000001TN'));
   assert.ok(decoded.includes('TEST00000003TN'));

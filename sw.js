@@ -14,6 +14,7 @@ const ASSETS_TO_CACHE = [
   './js/ui/auto-apply-modal.js',
   './js/ui/settings-guide-sim.js',
   './js/storage.js',
+  './js/storage/serial-utils.js',
   './js/scanner.js',
   './js/ocr/serial-parser.js',
   './js/ocr/image-processor.js',
