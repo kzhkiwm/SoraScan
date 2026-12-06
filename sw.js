@@ -1,9 +1,12 @@
 // SoraScan Service Worker
-const CACHE_NAME = 'sorascan-cache-v8';
+const CACHE_NAME = 'sorascan-cache-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css',
+  './css/tokens.css',
+  './css/views.css',
+  './css/modals.css',
   './js/app.js',
   './js/utils/dom.js',
   './js/ui/list-view.js',
