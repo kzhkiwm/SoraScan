@@ -7,6 +7,13 @@ import { Storage } from './storage.js';
 import { ScannerEngine } from './scanner.js';
 import { TicketSimulator } from './simulator.js';
 import { BookmarkletEngine } from './bookmarklet.js';
+import {
+  escapeHtml,
+  copyTextSafe,
+  showToast as renderToast,
+  downloadTextFile,
+  bindModalClosers
+} from './utils/dom.js';
 
 class SoraScanApp {
   constructor() {
@@ -537,31 +544,28 @@ class SoraScanApp {
     });
 
     // 未応募一括コピー
-    this.btnCopyUnused.addEventListener('click', () => {
+    this.btnCopyUnused.addEventListener('click', async () => {
       const text = Storage.exportAsText('unused', this.selectedCampaignFilter);
       if (!text) {
         this.showToast('コピー可能な未応募シリアルがありません');
         return;
       }
-      navigator.clipboard.writeText(text).then(() => {
+      const copied = await this.copyTextSafe(text);
+      if (copied) {
         const count = text.split('\n').length;
         const activeCamp = Storage.getActiveCampaign();
         const campLabel = this.selectedCampaignFilter === 'all' ? '全体' : (activeCamp.shortTitle || activeCamp.title);
         this.showToast(`📋 [${campLabel}] 未応募シリアル ${count} 件を一括コピーしました！`);
-      });
+      } else {
+        this.showToast('⚠️ クリップボードへのコピーに失敗しました');
+      }
     });
 
     // CSVエクスポート
     this.btnExportCSV.addEventListener('click', () => {
       const csv = Storage.exportAsCSV(this.selectedCampaignFilter);
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
       const nowStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      a.href = url;
-      a.download = `hinata46_serials_${nowStr}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadTextFile(csv, `hinata46_serials_${nowStr}.csv`, 'text/csv;charset=utf-8;');
       this.showToast('📥 CSVファイルをダウンロードしました');
     });
 
@@ -705,33 +709,12 @@ class SoraScanApp {
       }
     ];
 
-    modalClosers.forEach(({ el, close }) => {
-      if (!el) return;
-      el.addEventListener('click', (e) => {
-        if (e.target === el) close();
-      });
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      for (const { el, close } of modalClosers) {
-        if (el && el.classList.contains('open')) {
-          close();
-          break;
-        }
-      }
-    });
+    bindModalClosers(modalClosers);
 
     // バックアップ書き出し
     this.btnBackupExport.addEventListener('click', () => {
       const jsonStr = Storage.exportAsJSON();
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `sorascan_backup_${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadTextFile(jsonStr, `sorascan_backup_${Date.now()}.json`, 'application/json');
       this.showToast('💾 バックアップJSONを保存しました');
     });
 
@@ -2017,10 +2000,12 @@ class SoraScanApp {
       this.textAppliedSerialsSync.value = combined.join('\n');
     }
 
-    navigator.clipboard.writeText(code).then(() => {
-      this.showToast(`⚡ 【超軽量版】${count}件コードをコピー＆反映領域に追加しました！応募後に下の「応募済に更新」を押してください`);
-    }).catch(() => {
-      prompt('以下のブックマークレットコードをコピーしてください:', code);
+    this.copyTextSafe(code).then((copied) => {
+      if (copied) {
+        this.showToast(`⚡ 【超軽量版】${count}件コードをコピー＆反映領域に追加しました！応募後に下の「応募済に更新」を押してください`);
+      } else {
+        prompt('以下のブックマークレットコードをコピーしてください:', code);
+      }
     });
   }
 
@@ -2039,10 +2024,12 @@ class SoraScanApp {
     }
 
     const code = BookmarkletEngine.generateCode(unusedList, camp);
-    navigator.clipboard.writeText(code).then(() => {
-      this.showToast(`⚡ 未応募${unusedList.length}件を含むブックマークレットをコピーしました！`);
-    }).catch(() => {
-      prompt('以下のブックマークレットコードをコピーしてください:', code);
+    this.copyTextSafe(code).then((copied) => {
+      if (copied) {
+        this.showToast(`⚡ 未応募${unusedList.length}件を含むブックマークレットをコピーしました！`);
+      } else {
+        prompt('以下のブックマークレットコードをコピーしてください:', code);
+      }
     });
   }
 
@@ -2115,7 +2102,7 @@ class SoraScanApp {
     this.sequencer.waitingFocusReturn = true;
 
     // クリップボードへコピー
-    navigator.clipboard.writeText(targetRecord.serial).catch(() => {});
+    this.copyTextSafe(targetRecord.serial);
 
     // UI更新
     this.seqStatusLabel.textContent = `🚀 応募中 (${index + 1} / ${this.sequencer.total} 件目)`;
@@ -2459,14 +2446,7 @@ class SoraScanApp {
    * トースト通知の表示
    */
   showToast(message) {
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.innerHTML = `<span>${this.escapeHtml(message)}</span>`;
-    this.toastContainer.appendChild(toast);
-
-    setTimeout(() => {
-      if (toast.parentNode) toast.parentNode.removeChild(toast);
-    }, 3000);
+    renderToast(this.toastContainer, message);
   }
 
   /**
@@ -2806,39 +2786,11 @@ class SoraScanApp {
    * @returns {Promise<boolean>}
    */
   async copyTextSafe(text) {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (e) {
-      // フォールバックへ
-    }
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch (e) {
-      return false;
-    }
+    return copyTextSafe(text);
   }
 
   escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/[&<>'"]/g, tag => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      "'": '&#39;',
-      '"': '&quot;'
-    }[tag] || tag));
+    return escapeHtml(str);
   }
 }
 

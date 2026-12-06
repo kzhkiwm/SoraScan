@@ -5,6 +5,7 @@ const ASSETS_TO_CACHE = [
   './index.html',
   './css/style.css',
   './js/app.js',
+  './js/utils/dom.js',
   './js/storage.js',
   './js/scanner.js',
   './js/bookmarklet.js',
