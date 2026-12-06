@@ -43,15 +43,18 @@ python -m http.server 5173
 | パス | 役割 |
 | :--- | :--- |
 | `index.html` | 全画面 UI（初期表示 `viewList`・`viewScanner`・`viewSimulator` + 6つのモーダル）と CDN 読み込み |
-| `css/style.css` | 空色・おひさまカラーとダークグラスモーフィズムの単一スタイルシート |
-| `js/app.js` | `SoraScanApp` クラス。UI 状態・イベント・スキャン・一括登録・シーケンサーを統括 |
-| `js/scanner.js` | `ScannerEngine` クラス。カメラ制御・Canvas 前処理・Tesseract OCR・jsQR・Gemini Vision 一括解析 |
-| `js/storage.js` | `Storage` / `DEFAULT_CAMPAIGNS`。`localStorage` CRUD・作品管理・サフィックス推定・CSV/JSON 入出力 |
+| `css/tokens.css`, `css/views.css`, `css/modals.css` | 空色・おひさまカラーのライトデザイン用モジュラー CSS（`css/style.css` は後方互換エントリー） |
+| `js/app.js` | `SoraScanApp` シェル。タブ切替・PWA 登録・7 つの UI コントローラー統括 |
+| `js/ui/*.js` | 画面・モーダル別コントローラー（`list-view`, `scanner-view`, `confirm-modal`, `campaigns-modal`, `batch-import-modal`, `auto-apply-modal`, `settings-guide-sim`） |
+| `js/utils/dom.js` | 共通 DOM ユーティリティ（`escapeHtml`, `copyTextSafe`, `showToast`, `downloadTextFile`, `bindModalClosers`） |
+| `js/scanner.js` + `js/ocr/*.js` | `ScannerEngine` ファサードと OCR サブモジュール（`serial-parser`, `image-processor`, `gemini-client`） |
+| `js/storage.js` + `js/storage/serial-utils.js` | `Storage` / `DEFAULT_CAMPAIGNS`、`localStorage` CRUD、純粋正規化・URL サニタイズ・一括パーサー |
 | `js/bookmarklet.js` | `BookmarkletEngine` クラス。応募サイト向け通常版 / Android 超軽量版ブックマークレット生成 |
 | `js/simulator.js` | `TicketSimulator`。動作確認用の架空応募券を Canvas 描画 |
 | `sw.js` | PWA Service Worker（Network-First キャッシュ制御） |
 | `manifest.webmanifest` | PWA マニフェスト |
 | `mock-apply.html` | forTUNE meets 登録画面（初期3枠〜最大10枠）を再現した安全な検証用ページ |
+| `tests/*.test.js` | ゼロ依存ユニットテスト（`node --test tests/*.test.js` で実行） |
 
 ---
 
@@ -75,7 +78,7 @@ python -m http.server 5173
    - 作品ごとの固定末尾 2 文字（`serialSuffix`、例: 18th は `TN`）を OCR 補正・一括バリデーションの事前知識として活用する設計を壊さないこと。
    - 一括登録フローでは意図的に盤種（Type-A 等）の入力を要求しない設計。不要な入力ステップを追加しないこと。
 5. **Gemini API & オフラインフォールバック**
-   - 現行モデルは `js/scanner.js` の `GEMINI_MODEL = 'gemini-3.5-flash-lite'`。提供終了済みの `gemini-2.0-flash` 等へ戻さないこと。
+   - 現行モデルは `js/ocr/gemini-client.js` の `GEMINI_MODEL = 'gemini-3.5-flash-lite'`。提供終了済みの `gemini-2.0-flash` 等へ戻さないこと。
    - API キー未設定時・オフライン時は端末内 Tesseract.js へ自動フォールバックする経路を維持すること。
 6. **ブックマークレットの制約**
    - 値注入は React 等の仮想 DOM に対応するため、`HTMLInputElement.prototype.value` のネイティブセッター + `input` / `change` イベント発火を必ず維持すること。

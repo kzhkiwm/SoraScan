@@ -32,7 +32,7 @@ graph TD
         Parser[正規表現パーサー & 誤読補正]
     end
 
-    subgraph Cloud_AI [クラウドAI (BYOK)]
+    subgraph Cloud_AI ["クラウドAI (BYOK)"]
         GeminiAPI[Google Gemini API / gemini-3.5-flash-lite]
     end
 
@@ -136,7 +136,7 @@ graph TD
 
     MaxResImage --> CheckAPIKey{Gemini APIキーの有無}
 
-    subgraph Gemini_Route [Gemini 3.5 Flash-Lite パイプライン (推奨・超高速)]
+    subgraph Gemini_Route ["Gemini 3.5 Flash-Lite パイプライン (推奨・超高速)"]
         CheckAPIKey -->|APIキーあり| PromptGen[作品サフィックス注入 & JSONスキーマ指示]
         PromptGen --> GeminiCall[POST /v1beta/interactions / gemini-3.5-flash-lite]
         GeminiCall --> JSONParser[JSON配列抽出 & 文字列正規化]
@@ -294,11 +294,11 @@ graph TD
         Sequencer[タブ復帰連動シーケンサー]
     end
 
-    subgraph Target_Site [公式応募サイト (forTUNE meets / 模擬)]
+    subgraph Target_Site ["公式応募サイト (forTUNE meets / 模擬)"]
         Floating_UI[スマホ向け 空色フローティング操作バー]
-        Input_Field[シリアル入力欄 (input#serial_code)]
-        Submit_Btn[登録ボタン (button[type=submit])]
-        Result_State[完了検知 (DOM監視)]
+        Input_Field["シリアル入力欄 (input#serial_code)"]
+        Submit_Btn["登録ボタン (button[type=submit])"]
+        Result_State["完了検知 (DOM監視)"]
     end
 
     UnusedList -->|データセット / クリップボード| Modal_AutoApply

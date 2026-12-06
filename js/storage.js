@@ -3,6 +3,15 @@
  * 日向坂46シリアルナンバー管理モジュール
  */
 
+import {
+  normalizeSerial,
+  formatSerialForDisplay,
+  normalizeSuffix,
+  sanitizeUrl,
+  getDirectRegistrationUrl,
+  parseBatchSerialTokens
+} from './storage/serial-utils.js';
+
 const STORAGE_KEY = 'sorascan_serials_v1';
 const SETTINGS_KEY = 'sorascan_settings_v1';
 const CAMPAIGNS_KEY = 'sorascan_campaigns_v1';
@@ -67,8 +76,7 @@ export const Storage = {
    * @returns {string} 2文字以内の大文字英数字
    */
   normalizeSuffix(suffix) {
-    if (!suffix || typeof suffix !== 'string') return '';
-    return suffix.replace(/[^A-Za-z0-9]/g, '').toUpperCase().substring(0, 2);
+    return normalizeSuffix(suffix);
   },
 
   /**
@@ -161,17 +169,7 @@ export const Storage = {
    * @returns {string}
    */
   sanitizeUrl(urlStr) {
-    if (!urlStr || typeof urlStr !== 'string') return '';
-    const trimmed = urlStr.trim();
-    try {
-      const parsed = new URL(trimmed);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-        return parsed.href;
-      }
-      return '';
-    } catch (e) {
-      return '';
-    }
+    return sanitizeUrl(urlStr);
   },
 
   /**
@@ -181,18 +179,7 @@ export const Storage = {
    * @returns {string}
    */
   getDirectRegistrationUrl(urlStr) {
-    const safe = this.sanitizeUrl(urlStr);
-    if (!safe) return '';
-    try {
-      const u = new URL(safe);
-      if (u.hostname.includes('fortunemeets.app') && (!u.hash || u.hash === '#/' || u.hash === '')) {
-        u.hash = '#/registration';
-        return u.href;
-      }
-      return safe;
-    } catch (e) {
-      return safe;
-    }
+    return getDirectRegistrationUrl(urlStr);
   },
 
   /**
@@ -425,84 +412,15 @@ export const Storage = {
    */
   parseBatchSerials(rawText, campaignId = null) {
     if (!rawText || typeof rawText !== 'string') {
-      return {
-        expectedSuffix: '',
-        totalTokens: 0,
-        validCount: 0,
-        newSerials: [],
-        existingSerials: [],
-        duplicateInInputCount: 0,
-        invalidCount: 0,
-        invalidSamples: []
-      };
+      return parseBatchSerialTokens('', '', new Map());
     }
-
     const expectedSuffix = this.getCampaignSuffix(campaignId);
-    // 空白文字（スペース、タブ、改行、全角スペース、カンマ）でトークン分割
-    const tokens = rawText.split(/[\s,]+/g).map(t => t.trim()).filter(t => t.length > 0);
-
-    const validTokens = [];
-    const invalidTokens = [];
-    const seenInInput = new Set();
-    let duplicateInInputCount = 0;
-
-    tokens.forEach(tok => {
-      const clean = this.normalizeSerial(tok);
-      if (!clean) return;
-
-      // 14桁英数字チェック
-      const is14Alphanum = clean.length === 14 && /^[A-Z0-9]{14}$/.test(clean);
-      // 末尾2文字チェック（作品に設定されている場合のみ）
-      const matchesSuffix = !expectedSuffix || (clean.length === 14 && clean.substring(12, 14) === expectedSuffix);
-
-      if (is14Alphanum && matchesSuffix) {
-        if (seenInInput.has(clean)) {
-          duplicateInInputCount++;
-        } else {
-          seenInInput.add(clean);
-          validTokens.push(clean);
-        }
-      } else {
-        invalidTokens.push({
-          token: tok,
-          clean,
-          reason: !is14Alphanum ? 'length_or_char' : 'suffix_mismatch'
-        });
-      }
-    });
-
     const currentList = this.getAll();
     const existingSerialMap = new Map();
     currentList.forEach(item => {
-      existingSerialMap.set(this.normalizeSerial(item.serial), item);
+      existingSerialMap.set(normalizeSerial(item.serial), item);
     });
-
-    const newSerials = [];
-    const existingSerials = [];
-
-    validTokens.forEach(cleanSerial => {
-      if (existingSerialMap.has(cleanSerial)) {
-        existingSerials.push({
-          serial: cleanSerial,
-          existingRecord: existingSerialMap.get(cleanSerial)
-        });
-      } else {
-        newSerials.push({
-          serial: cleanSerial
-        });
-      }
-    });
-
-    return {
-      expectedSuffix,
-      totalTokens: tokens.length,
-      validCount: validTokens.length,
-      newSerials,
-      existingSerials,
-      duplicateInInputCount,
-      invalidCount: invalidTokens.length,
-      invalidSamples: invalidTokens.slice(0, 5)
-    };
+    return parseBatchSerialTokens(rawText, expectedSuffix, existingSerialMap);
   },
 
   /**
@@ -721,15 +639,14 @@ export const Storage = {
    * シリアル番号の正規化（ハイフン除去・大文字化・トリム）
    */
   normalizeSerial(str) {
-    if (!str) return '';
-    return str.toString().trim().toUpperCase().replace(/[\s\-_]/g, '');
+    return normalizeSerial(str);
   },
 
   /**
    * 表示用フォーマット（日向坂46公式仕様: ハイフンなしの連続文字列）
    */
   formatSerialForDisplay(str) {
-    return this.normalizeSerial(str);
+    return formatSerialForDisplay(str);
   },
 
   /**

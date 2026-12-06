@@ -21,8 +21,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Stylesheet -->
-  <link rel="stylesheet" href="./css/style.css">
+  <!-- Stylesheets (Modular Zero-Build CSS) -->
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/views.css">
+  <link rel="stylesheet" href="./css/modals.css">
 
   <!-- External Libraries (CDN) -->
   <!-- Tesseract.js v7 for OCR -->
@@ -578,7 +580,7 @@
 
         <!-- Campaign Select -->
         <div class="form-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="u-flex-between">
             <label class="form-label" for="modalCampaignSelect">対象作品（シングル・アルバム）</label>
             <button type="button" id="btnModalAddCampaign" style="background:none; border:none; color:var(--sky-blue-deep); font-size:0.75rem; font-weight:700; cursor:pointer;">
               ＋作品を追加
@@ -648,11 +650,11 @@
           </label>
         </div>
 
-        <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0;">
+        <hr class="u-divider">
 
         <!-- Gemini AI Ultra-precision Mode -->
         <form class="form-group" onsubmit="return false;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="u-flex-between">
             <label class="form-label" for="inputGeminiApiKey" style="color:var(--sky-blue-deep); font-weight:700;">
               ✨ Gemini AI 超高精度認識（推奨）
             </label>
@@ -665,12 +667,12 @@
             <button type="button" id="btnTestGeminiApiKey" class="btn-secondary" style="padding:10px 12px; font-size:0.78rem; white-space:nowrap;">接続テスト</button>
           </div>
           <div id="geminiTestResult" style="display:none; font-size:0.74rem; font-weight:600; margin-top:4px;"></div>
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
+          <div class="u-helper-text">
             ※設定すると、Googleの最新マルチモーダルAIが影・斜め・0/Oの誤読なく100%ピンポイントでシリアルを抽出します（空欄時は端末内OCRが動作）。
           </div>
         </form>
 
-        <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0;">
+        <hr class="u-divider">
 
         <!-- Backup & Restore -->
         <div class="form-group">
@@ -778,10 +780,10 @@
           <div class="form-group">
             <label class="form-label" for="inputCampaignTitle">
               作品名・アルバム名（正式名称）
-              <span style="color:#EF4444;">*</span>
+              <span class="u-text-danger">*</span>
             </label>
             <input type="text" id="inputCampaignTitle" class="form-input" placeholder="例: 日向坂46 18thシングル『イチャイチャ虫』" required>
-            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
+            <div class="u-helper-text">
               ※券面上部の黒字部分に記載されているタイトルです。
             </div>
           </div>
@@ -794,14 +796,14 @@
           </div>
 
           <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="u-flex-between">
               <label class="form-label" for="inputCampaignSuffix">
                 シリアル末尾2文字（文字認識ヒント）
               </label>
               <span style="font-size:0.72rem; color:var(--sky-blue-text); font-weight:700;">アルバム共通</span>
             </div>
             <input type="text" id="inputCampaignSuffix" class="form-input" placeholder="例: TN" maxlength="2" style="text-transform:uppercase; font-family:monospace; font-weight:700; letter-spacing:1px; width:120px;">
-            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
+            <div class="u-helper-text">
               ※同一シングル・アルバムで共通する末尾2文字（例: TN）。設定するとOCR認識精度と誤読自動補正が大幅に向上します（未入力時は自動学習）。
             </div>
           </div>
@@ -809,10 +811,10 @@
           <div class="form-group">
             <label class="form-label" for="inputCampaignUrl">
               公式応募サイトURL
-              <span style="color:#EF4444;">*</span>
+              <span class="u-text-danger">*</span>
             </label>
             <input type="url" id="inputCampaignUrl" class="form-input" placeholder="例: https://ticket.fortunemeets.app/hinatazaka46/18th" required>
-            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
+            <div class="u-helper-text">
               ※券面のQRコード、または本文に記載されている応募特設サイトのURLです。
             </div>
           </div>
@@ -908,7 +910,7 @@
             </div>
           </div>
 
-          <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+          <div class="u-stack-sm">
             <!-- Primary: Tiny Bookmarklet (Android Chrome Safe, < 1KB) -->
             <button id="btnCopyTinyBookmarklet" class="btn-primary" style="height:50px; font-size:0.95rem; background:linear-gradient(135deg, #0284c7 0%, #1cd0ac 100%);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -1017,7 +1019,7 @@
           </div>
 
           <!-- Sequencer Action Buttons -->
-          <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+          <div class="u-stack-sm">
             <button id="btnStartSequencer" class="btn-primary" style="height:46px; font-size:0.95rem;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <polygon points="5 3 19 12 5 21 5 3"></polygon>
